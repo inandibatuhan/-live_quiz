@@ -1,0 +1,19 @@
+name: Görev (2. hafta ve sonrası)
+description: Şablonsuz görev
+title: "[Modül] Kısa başlık"
+body:
+  - type: textarea
+    id: amac
+    attributes:
+      label: Amaç
+    validations:
+      required: true
+  - type: textarea
+    id: kabul
+    attributes:
+      label: Kabul kriterleri
+      value: |
+        - [ ] 
+        - [ ] Birim test eklendi
+    validations:
+      required: true

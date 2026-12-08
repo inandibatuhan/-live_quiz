@@ -1,0 +1,23 @@
+name: 1. Hafta Görevi
+description: Tablo + ekleme/listeleme endpoint görevi
+title: "[G-XX] <Tablo adı> entity ve ekle/listele API"
+labels: ["hafta-1", "backend"]
+body:
+  - type: input
+    id: tablo
+    attributes:
+      label: Tablo / Entity
+    validations:
+      required: true
+  - type: textarea
+    id: alanlar
+    attributes:
+      label: Alanlar
+      description: docs/veritabani-semasi.md'den alan listesi
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Adımlar: [docs/hafta1/GOREV_SABLONU.md](../blob/main/docs/hafta1/GOREV_SABLONU.md)
+        Kabul kriterleri: tablo migration ile oluşur, POST (201/400), GET listeler, en az 2 birim test, PR onaylı.
