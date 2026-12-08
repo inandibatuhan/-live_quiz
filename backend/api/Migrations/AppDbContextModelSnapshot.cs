@@ -91,6 +91,178 @@ namespace live_quiz.Migrations
 
                     b.ToTable("OrnekTablolar", (string)null);
                 });
+
+            modelBuilder.Entity("live_quiz.Features.Quiz.Quiz", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("GuncellenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("KapakGorselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("KullaniciId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("OlusturulmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SilinmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VarsayilanPuanlamaTuru")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("VarsayilanSureSaniye")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciId");
+
+                    b.ToTable("Quiz", (string)null);
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Soru.Secenek", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("DogruMu")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("GorselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("GuncellenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Metin")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("OlusturulmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SoruId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoruId", "Sira")
+                        .IsUnique();
+
+                    b.ToTable("Secenek", (string)null);
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Soru.Soru", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("GuncellenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("KaynakBelgeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("KlasikCevap")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("OlusturulmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Puan")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("SilinmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SoruTuru")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("SureSaniye")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("YapayZekaIleMi")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuizId", "Sira")
+                        .IsUnique();
+
+                    b.ToTable("Soru", (string)null);
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Quiz.Quiz", b =>
+                {
+                    b.HasOne("live_quiz.Features.Kullanici.KullaniciGirisi", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Soru.Secenek", b =>
+                {
+                    b.HasOne("live_quiz.Features.Soru.Soru", null)
+                        .WithMany("Secenekler")
+                        .HasForeignKey("SoruId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Soru.Soru", b =>
+                {
+                    b.HasOne("live_quiz.Features.Quiz.Quiz", null)
+                        .WithMany("Sorular")
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Quiz.Quiz", b =>
+                {
+                    b.Navigation("Sorular");
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Soru.Soru", b =>
+                {
+                    b.Navigation("Secenekler");
+                });
 #pragma warning restore 612, 618
         }
     }

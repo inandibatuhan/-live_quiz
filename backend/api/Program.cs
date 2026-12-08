@@ -1,6 +1,9 @@
 using live_quiz.Data;
 using live_quiz.Features.Kullanici;
 using live_quiz.Features.OrnekTablo;
+using live_quiz.Features.Quiz;
+using live_quiz.Features.Soru;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,7 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Kisisel ayarlar (ornegin kendi DB sifreniz) icin: appsettings.Local.json (git'e eklenmez)
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddControllers();
+// Enum'lar JSON'da sayi yerine metin olarak gidip gelir ("Statik", "CoktanSecmeli")
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -24,7 +29,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 // ---- Feature kayitlari: her feature icin BIR satir ekleyin ----
 builder.Services.AddKullaniciFeature();
 builder.Services.AddOrnekTabloFeature();
-// builder.Services.AddQuizFeature();   // ornek: yeni feature'lar buraya
+builder.Services.AddQuizFeature();
+builder.Services.AddSoruFeature();
 
 var app = builder.Build();
 

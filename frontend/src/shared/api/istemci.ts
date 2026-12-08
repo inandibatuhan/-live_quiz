@@ -16,13 +16,24 @@ export class ApiHatasi extends Error {
 }
 
 export async function apiIstegi<T>(yol: string, secenekler: RequestInit = {}): Promise<T> {
-  const cevap = await fetch(`${API_URL}${yol}`, {
-    ...secenekler,
-    headers: { 'Content-Type': 'application/json', ...secenekler.headers },
-  })
+  let cevap: Response
+  try {
+    cevap = await fetch(`${API_URL}${yol}`, {
+      ...secenekler,
+      headers: { 'Content-Type': 'application/json', ...secenekler.headers },
+    })
+  } catch {
+    // Ag hatasi: backend kapali veya adres yanlis
+    throw new ApiHatasi(0, 'Sunucuya ulasilamadi. Backend calisiyor mu?')
+  }
 
   const metin = await cevap.text()
-  const veri = metin ? JSON.parse(metin) : null
+  let veri = null
+  try {
+    veri = metin ? JSON.parse(metin) : null
+  } catch {
+    // JSON olmayan cevap (ornegin 500 hata sayfasi); mesaj asagida genel hataya duser
+  }
 
   if (!cevap.ok) {
     // Backend: { mesaj } (is kurali hatasi) veya ASP.NET ProblemDetails { errors: {...} }

@@ -14,7 +14,10 @@ export default function Navbar() {
   }
 
   const linkler = kullanici
-    ? [{ baslik: 'Örnek CRUD Tablosu', yol: '/ornek-tablo' }]
+    ? [
+        { baslik: 'Quizlerim', yol: '/quizler' },
+        { baslik: 'Örnek CRUD Tablosu', yol: '/ornek-tablo' },
+      ]
     : [
         { baslik: 'Giriş Yap', yol: '/giris' },
         { baslik: 'Kayıt Ol', yol: '/kayit' },

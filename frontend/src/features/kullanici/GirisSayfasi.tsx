@@ -22,8 +22,7 @@ export default function GirisSayfasi() {
     try {
       const sonuc = await girisYap(form)
       oturumuKaydet({ kullaniciId: sonuc.kullaniciId!, adSoyad: sonuc.adSoyad! })
-      // Hafta 2'de burasi '/quizlerim' olacak
-      navigate('/ornek-tablo')
+      navigate('/quizler')
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Giris sirasinda hata olustu')
     } finally {
