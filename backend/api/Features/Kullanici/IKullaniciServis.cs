@@ -5,4 +5,5 @@ namespace live_quiz.Features.Kullanici;
 public interface IKullaniciServis
 {
     Task<KayitSonucu> KaydetAsync(KayitDto dto);
+    Task<GirisSonucu> GirisYapAsync(GirisDto dto);
 }

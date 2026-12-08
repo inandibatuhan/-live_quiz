@@ -1,12 +1,24 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { oturumuGetir, oturumuKapat } from '../../features/kullanici/oturum'
 
 export default function Navbar() {
   const location = useLocation()
+  const navigate = useNavigate()
 
-  const linkler = [
-    { baslik: 'Kayıt Ol', yol: '/kayit' },
-    { baslik: 'Örnek CRUD Tablosu', yol: '/ornek-tablo' },
-  ]
+  // Her sayfa degisiminde Navbar yeniden cizilir, bu yuzden localStorage'dan guncel bilgi okunur
+  const kullanici = oturumuGetir()
+
+  function cikisYap() {
+    oturumuKapat()
+    navigate('/giris')
+  }
+
+  const linkler = kullanici
+    ? [{ baslik: 'Örnek CRUD Tablosu', yol: '/ornek-tablo' }]
+    : [
+        { baslik: 'Giriş Yap', yol: '/giris' },
+        { baslik: 'Kayıt Ol', yol: '/kayit' },
+      ]
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
@@ -37,6 +49,20 @@ export default function Navbar() {
               </Link>
             )
           })}
+
+          {kullanici && (
+            <>
+              <span className="px-3 text-sm text-slate-700">
+                Hoş geldin, <strong>{kullanici.adSoyad}</strong>
+              </span>
+              <button
+                onClick={cikisYap}
+                className="px-3 py-1.5 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50"
+              >
+                Çıkış Yap
+              </button>
+            </>
+          )}
         </nav>
       </div>
     </header>
