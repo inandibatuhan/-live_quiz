@@ -23,6 +23,11 @@ export type Zorluk = 'kolay' | 'orta' | 'zor'
 
 export const asistanDurumu = () => apiIstegi<AsistanDurumu>('/api/asistan/durum')
 
+export const anahtarKaydet = (apiKey: string) =>
+  apiIstegi<AsistanDurumu>('/api/asistan/anahtar', { method: 'POST', body: JSON.stringify({ apiKey }) })
+
+export const anahtarSil = () => apiIstegi<AsistanDurumu>('/api/asistan/anahtar', { method: 'DELETE' })
+
 export const notlariOzetle = (kullaniciId: string, notIdleri: string[], uzunluk: OzetUzunlugu) =>
   apiIstegi<OzetSonucu>('/api/asistan/ozetle', { method: 'POST', body: JSON.stringify({ kullaniciId, notIdleri, uzunluk }) })
 

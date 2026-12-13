@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useKlasorler } from '../klasor/klasorApi'
 import { oturumuGetir } from '../kullanici/oturum'
@@ -8,6 +8,8 @@ import type { QuizItem } from '../quiz/tipler'
 import { soruEkle } from '../soru/soruApi'
 import { SECENEK_RENKLERI } from '../soru/tipler'
 import {
+  anahtarKaydet,
+  anahtarSil,
   asistanDurumu,
   notlariOzetle,
   soruUret,
@@ -113,7 +115,7 @@ export default function AsistanPaneli() {
 
         <div className="flex-1 overflow-y-auto p-4">
           {durum === null && <p className="text-sm text-slate-500">Hazırlanıyor...</p>}
-          {durum && !durum.hazir && <KurulumBilgisi onKontrol={durumKontrol} />}
+          {durum && !durum.hazir && <AnahtarFormu onKaydedildi={setDurum} onKontrol={durumKontrol} />}
           {/* Panel kapansa da sekmeler bellekte kalir: ozet ve uretilen sorular kaybolmaz */}
           {durum?.hazir && (
             <>
@@ -130,6 +132,15 @@ export default function AsistanPaneli() {
               <div hidden={sekme !== 'soru'}>
                 <SoruSekmesi kullaniciId={kullanici.kullaniciId} acilis={acilis} metin={kaynakMetin} setMetin={setKaynakMetin} />
               </div>
+              <button
+                onClick={() => {
+                  if (confirm('Kayıtlı API anahtarı silinsin mi? Yeni bir anahtar girmen gerekecek.'))
+                    anahtarSil().then(setDurum).catch(() => durumKontrol())
+                }}
+                className="mt-6 block w-full text-center text-xs text-slate-400 hover:text-violet-600"
+              >
+                🔑 API anahtarını değiştir
+              </button>
             </>
           )}
         </div>
@@ -138,29 +149,92 @@ export default function AsistanPaneli() {
   )
 }
 
-function KurulumBilgisi({ onKontrol }: { onKontrol: () => void }) {
+function AnahtarFormu({ onKaydedildi, onKontrol }: { onKaydedildi: (d: AsistanDurumu) => void; onKontrol: () => void }) {
+  const [anahtar, setAnahtar] = useState('')
+  const [goster, setGoster] = useState(false)
+  const [calisiyor, setCalisiyor] = useState(false)
+  const [hata, setHata] = useState<string | null>(null)
+  const temiz = anahtar.trim()
+  const bicimHatali = temiz.length > 0 && !temiz.startsWith('sk-ant-')
+
+  async function kaydet(e: FormEvent) {
+    e.preventDefault()
+    setCalisiyor(true)
+    setHata(null)
+    try {
+      const d = await anahtarKaydet(temiz)
+      setAnahtar('')
+      onKaydedildi(d)
+    } catch (err) {
+      setHata(hataMetni(err))
+    } finally {
+      setCalisiyor(false)
+    }
+  }
+
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 text-sm text-slate-700">
-      <p className="font-bold text-amber-800">🔑 Asistan için bir Claude API anahtarı gerekiyor</p>
-      <ol className="list-decimal space-y-1 pl-5">
-        <li>
-          <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" className="baglanti">
-            Anthropic Console
-          </a>
-          'dan bir API anahtarı oluştur.
+    <div className="space-y-4">
+      <div className="rounded-2xl bg-gradient-to-br from-violet-50 to-fuchsia-50 p-4 text-center">
+        <p className="text-3xl">🔑</p>
+        <h3 className="mt-1 font-black text-slate-800">Asistanı bağla</h3>
+        <p className="mt-1 text-sm text-slate-600">
+          Asistan Claude yapay zekasını kullanır. Bir kere API anahtarını girmen yeterli; sonra notlarını özetleyip soru üretebilirsin.
+        </p>
+      </div>
+
+      <ol className="space-y-2 text-sm text-slate-700">
+        <li className="flex gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">1</span>
+          <span>
+            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" className="baglanti">
+              Anthropic Console ↗
+            </a>{' '}
+            sayfasında giriş yap ve <b>Create Key</b> ile bir anahtar oluştur.
+          </span>
         </li>
-        <li>
-          <code className="rounded bg-white px-1">backend/api/appsettings.Local.json</code> dosyasına ekle:
-          <pre className="mt-1 overflow-x-auto rounded-lg bg-slate-800 p-2 text-xs text-emerald-200">
-            {'"Asistan": { "ApiKey": "sk-ant-..." }'}
-          </pre>
+        <li className="flex gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">2</span>
+          <span>Anahtarı kopyalayıp aşağıya yapıştır.</span>
         </li>
-        <li>Dosyayı kaydet ve aşağıdaki düğmeye bas (backend'i yeniden başlatmana gerek yok).</li>
       </ol>
-      <button onClick={onKontrol} className="buton-birincil w-full py-2 text-sm">
-        🔄 Tekrar kontrol et
+
+      <form onSubmit={kaydet} className="space-y-2">
+        <label className="block">
+          <span className="etiket">Claude API anahtarı</span>
+          <div className="relative">
+            <input
+              type={goster ? 'text' : 'password'}
+              value={anahtar}
+              onChange={(e) => setAnahtar(e.target.value)}
+              placeholder="sk-ant-..."
+              autoComplete="off"
+              spellCheck={false}
+              className="girdi pr-11 font-mono text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setGoster((g) => !g)}
+              className="absolute right-2 top-1/2 mt-0.5 -translate-y-1/2 px-1"
+              aria-label={goster ? 'Anahtarı gizle' : 'Anahtarı göster'}
+            >
+              {goster ? '🙈' : '👁️'}
+            </button>
+          </div>
+        </label>
+        {bicimHatali && <p className="text-xs text-rose-600">Claude API anahtarları &quot;sk-ant-&quot; ile başlar.</p>}
+        {hata && <p className="uyari-hata">{hata}</p>}
+        <button disabled={temiz.length < 20 || bicimHatali || calisiyor} className="buton-birincil w-full py-2.5">
+          {calisiyor ? 'Anahtar doğrulanıyor...' : '🔗 Bağla ve başla'}
+        </button>
+      </form>
+
+      <p className="text-xs leading-relaxed text-slate-500">
+        🔒 Anahtar sadece bu bilgisayarda <code>appsettings.Local.json</code> dosyasına kaydedilir; GitHub'a gönderilmez. Kullanım ücreti
+        Anthropic hesabından düşülür.
+      </p>
+      <button onClick={onKontrol} className="text-xs font-semibold text-violet-500 hover:underline">
+        Anahtarı dosyaya elle ekledim, tekrar kontrol et
       </button>
-      <p className="text-xs text-slate-500">Bu dosya git'e gönderilmez; anahtarın GitHub'a çıkmaz.</p>
     </div>
   )
 }

@@ -89,7 +89,7 @@ dotnet test backend/live_quiz.sln
 ### 6. (İsteğe bağlı) E-posta ve Yapay Zeka Asistanı
 
 - **E-posta (şifre sıfırlama kodu):** Geliştirmede `docker compose up -d mailpit` yeterli; gelen mailler http://localhost:8025 adresinde görünür. Gerçek gönderim için `backend/api/appsettings.Local.json` dosyasına `"Eposta"` ayarlarını (SMTP sunucusu, port, kullanıcı, uygulama şifresi) yazın.
-- **Yapay Zeka Asistanı (sağdaki 🤖 Asistan paneli):** Notları özetler ve özetten çoktan seçmeli soru üretir (Claude, `claude-opus-5-5`). [Anthropic Console](https://console.anthropic.com/settings/keys) üzerinden bir API anahtarı alıp `backend/api/appsettings.Local.json` dosyasına ekleyip kaydedin (backend'i yeniden başlatmak gerekmez; paneldeki "Tekrar kontrol et" düğmesine basmanız yeterli):
+- **Yapay Zeka Asistanı (sağdaki 🤖 Asistan paneli):** Notları özetler ve özetten çoktan seçmeli soru üretir (Claude, `claude-opus-5-5`). En kolay yol: sitede sağdaki **🤖 Asistan** panelini açıp anahtarı oradaki alana yapıştırmak; backend anahtarı Anthropic ile doğrulayıp `appsettings.Local.json` dosyasına kendisi kaydeder. Elle eklemek isterseniz [Anthropic Console](https://console.anthropic.com/settings/keys) üzerinden bir API anahtarı alıp `backend/api/appsettings.Local.json` dosyasına ekleyip kaydedin (backend'i yeniden başlatmak gerekmez; paneldeki "Tekrar kontrol et" düğmesine basmanız yeterli):
 
   ```json
   { "Asistan": { "ApiKey": "sk-ant-..." } }
