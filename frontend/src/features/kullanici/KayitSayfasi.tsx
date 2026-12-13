@@ -1,90 +1,119 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import AuthKart from './AuthKart'
+import SifreAlani from './SifreAlani'
 import { kayitOl } from './kullaniciApi'
 import type { KayitIstegi } from './tipler'
 
 const BOS_FORM: KayitIstegi = { ad: '', soyad: '', email: '', sifre: '' }
-
-const ALANLAR: { ad: keyof KayitIstegi; etiket: string; tip: string }[] = [
-  { ad: 'ad', etiket: 'Ad', tip: 'text' },
-  { ad: 'soyad', etiket: 'Soyad', tip: 'text' },
-  { ad: 'email', etiket: 'E-posta', tip: 'email' },
-  { ad: 'sifre', etiket: 'Sifre (en az 6 karakter)', tip: 'password' },
-]
+const EN_AZ_SIFRE = 6
 
 export default function KayitSayfasi() {
   const navigate = useNavigate()
   const [form, setForm] = useState<KayitIstegi>(BOS_FORM)
   const [yukleniyor, setYukleniyor] = useState(false)
-  const [mesaj, setMesaj] = useState<{ tur: 'basari' | 'hata'; metin: string } | null>(null)
+  const [hata, setHata] = useState<string | null>(null)
+
+  function alanDegistir(alan: keyof KayitIstegi, deger: string) {
+    setForm({ ...form, [alan]: deger })
+  }
 
   async function gonder(e: FormEvent) {
     e.preventDefault()
     setYukleniyor(true)
-    setMesaj(null)
+    setHata(null)
     try {
       const sonuc = await kayitOl(form)
-      // Basarili kayittan sonra giris sayfasina gec; mesaj orada gosterilir
-      navigate('/giris', { state: { mesaj: `${sonuc.mesaj}. Simdi giris yapabilirsiniz.` } })
-    } catch (hata) {
-      setMesaj({
-        tur: 'hata',
-        metin: hata instanceof Error ? hata.message : 'Kayit sirasinda hata olustu',
+      // Giris sayfasina e-posta hazir dolu gider; kullanici sadece sifresini yazar
+      navigate('/giris', {
+        replace: true,
+        state: { mesaj: `${sonuc.mesaj} 🎉 Şimdi giriş yapabilirsin.`, email: form.email.trim() },
       })
+    } catch (err) {
+      setHata(err instanceof Error ? err.message : 'Kayit sirasinda hata olustu')
       setYukleniyor(false)
     }
   }
 
+  const sifreKisa = form.sifre.length > 0 && form.sifre.length < EN_AZ_SIFRE
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-100 p-4">
-      <form
-        onSubmit={gonder}
-        className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 space-y-4"
-      >
-        <h1 className="text-2xl font-bold text-slate-800">Live Quiz - Kayit Ol</h1>
-
-        {ALANLAR.map(({ ad, etiket, tip }) => (
-          <label key={ad} className="block">
-            <span className="text-sm font-medium text-slate-700">{etiket}</span>
-            <input
-              type={tip}
-              required
-              minLength={ad === 'sifre' ? 6 : undefined}
-              value={form[ad]}
-              onChange={(e) => setForm({ ...form, [ad]: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </label>
-        ))}
-
-        {mesaj && (
-          <p
-            role="alert"
-            className={
-              mesaj.tur === 'basari'
-                ? 'rounded-lg bg-green-50 text-green-700 px-3 py-2 text-sm'
-                : 'rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm'
-            }
-          >
-            {mesaj.metin}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={yukleniyor}
-          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {yukleniyor ? 'Kaydediliyor...' : 'Kayit Ol'}
-        </button>
-
-        <p className="text-center text-sm text-slate-600">
-          Zaten hesabınız var mı?{' '}
-          <Link to="/giris" className="font-semibold text-indigo-600 hover:underline">
-            Giriş Yapın
+    <AuthKart
+      emoji="✨"
+      baslik="Aramıza katıl!"
+      altBaslik="Ücretsiz hesap oluştur, ilk quizini hazırla"
+      onSubmit={gonder}
+      altBilgi={
+        <>
+          Zaten hesabın var mı?{' '}
+          <Link to="/giris" className="baglanti">
+            Giriş yap
           </Link>
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="etiket">Ad</span>
+          <input
+            required
+            autoFocus
+            autoComplete="given-name"
+            maxLength={100}
+            value={form.ad}
+            onChange={(e) => alanDegistir('ad', e.target.value)}
+            className="girdi"
+          />
+        </label>
+        <label className="block">
+          <span className="etiket">Soyad</span>
+          <input
+            required
+            autoComplete="family-name"
+            maxLength={100}
+            value={form.soyad}
+            onChange={(e) => alanDegistir('soyad', e.target.value)}
+            className="girdi"
+          />
+        </label>
+      </div>
+
+      <label className="block">
+        <span className="etiket">E-posta</span>
+        <input
+          type="email"
+          required
+          autoComplete="email"
+          maxLength={256}
+          value={form.email}
+          onChange={(e) => alanDegistir('email', e.target.value)}
+          placeholder="ornek@okul.edu.tr"
+          className="girdi"
+        />
+      </label>
+
+      <div>
+        <SifreAlani
+          etiket="Şifre"
+          deger={form.sifre}
+          onChange={(deger) => alanDegistir('sifre', deger)}
+          autoComplete="new-password"
+          minLength={EN_AZ_SIFRE}
+        />
+        <p className={`mt-1 text-xs ${sifreKisa ? 'text-rose-600' : 'text-slate-500'}`}>
+          En az {EN_AZ_SIFRE} karakter{sifreKisa && ` (${EN_AZ_SIFRE - form.sifre.length} karakter daha)`}
         </p>
-      </form>
-    </div>
+      </div>
+
+      {hata && (
+        <p role="alert" className="uyari-hata">
+          {hata}
+        </p>
+      )}
+
+      <button type="submit" disabled={yukleniyor} className="buton-vurgu w-full py-3 text-lg">
+        {yukleniyor ? 'Kaydediliyor...' : 'Kayıt Ol 🎉'}
+      </button>
+    </AuthKart>
   )
 }

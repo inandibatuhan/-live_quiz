@@ -4,8 +4,6 @@ import { oturumuGetir } from '../kullanici/oturum'
 import { quizOlustur } from './quizApi'
 import { PUANLAMA_ETIKETLERI, type PuanlamaTuru } from './tipler'
 
-const INPUT_SINIFI =
-  'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500'
 
 export default function QuizOlusturSayfasi() {
   const navigate = useNavigate()
@@ -41,42 +39,42 @@ export default function QuizOlusturSayfasi() {
 
   return (
     <div className="max-w-2xl mx-auto p-6 space-y-6">
-      <Link to="/quizler" className="text-sm text-indigo-600 hover:underline">
+      <Link to="/quizler" className="baglanti text-sm">
         ← Quizlerim
       </Link>
-      <form onSubmit={gonder} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <form onSubmit={gonder} className="kart p-6 space-y-4">
         <h1 className="text-2xl font-bold text-slate-800">Yeni Quiz Oluştur</h1>
 
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Başlık *</span>
+          <span className="etiket">Başlık *</span>
           <input
             required
             maxLength={200}
             value={baslik}
             onChange={(e) => setBaslik(e.target.value)}
             placeholder="Örn: İleri Programlama 2. Hafta"
-            className={INPUT_SINIFI}
+            className="girdi"
           />
         </label>
 
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Açıklama</span>
+          <span className="etiket">Açıklama</span>
           <textarea
             maxLength={1000}
             rows={3}
             value={aciklama}
             onChange={(e) => setAciklama(e.target.value)}
-            className={INPUT_SINIFI}
+            className="girdi"
           />
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Puanlama türü</span>
+            <span className="etiket">Puanlama türü</span>
             <select
               value={puanlama}
               onChange={(e) => setPuanlama(e.target.value as PuanlamaTuru)}
-              className={INPUT_SINIFI}
+              className="girdi"
             >
               {Object.entries(PUANLAMA_ETIKETLERI).map(([deger, etiket]) => (
                 <option key={deger} value={deger}>
@@ -87,7 +85,7 @@ export default function QuizOlusturSayfasi() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Varsayılan süre (sn)</span>
+            <span className="etiket">Varsayılan süre (sn)</span>
             <input
               type="number"
               required
@@ -95,13 +93,13 @@ export default function QuizOlusturSayfasi() {
               max={300}
               value={sure}
               onChange={(e) => setSure(Number(e.target.value))}
-              className={INPUT_SINIFI}
+              className="girdi"
             />
           </label>
         </div>
 
         {hata && (
-          <p role="alert" className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm">
+          <p role="alert" className="uyari-hata">
             {hata}
           </p>
         )}
@@ -109,7 +107,7 @@ export default function QuizOlusturSayfasi() {
         <button
           type="submit"
           disabled={kaydediliyor}
-          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="buton-birincil w-full py-3"
         >
           {kaydediliyor ? 'Kaydediliyor...' : 'Quizi Oluştur'}
         </button>

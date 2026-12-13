@@ -1,1 +1,65 @@
 @import "tailwindcss";
+
+/*
+ * SITE TEMASI
+ * Renkleri tek yerden degistirmek icin asagidaki sinifları duzenleyin.
+ * Ana renk: mor -> pembe gecisi, vurgu: sari/turuncu (Kahoot tarzi, canli ve neseli).
+ */
+
+@layer base {
+  body {
+    @apply bg-gradient-to-br from-violet-50 via-fuchsia-50 to-amber-50 text-slate-800 antialiased;
+  }
+}
+
+@layer components {
+  /* Kartlar */
+  .kart {
+    @apply bg-white/90 backdrop-blur rounded-3xl border border-violet-100 shadow-lg shadow-violet-200/40;
+  }
+
+  /* Form alanlari */
+  .etiket {
+    @apply block text-sm font-semibold text-slate-700;
+  }
+  .girdi {
+    @apply mt-1 w-full rounded-xl border-2 border-violet-100 bg-white px-3.5 py-2.5 text-slate-800
+      placeholder:text-slate-400 transition
+      focus:outline-none focus:border-fuchsia-400 focus:ring-4 focus:ring-fuchsia-100;
+  }
+
+  /* Butonlar: ortak gorunum + renk */
+  .buton-birincil,
+  .buton-vurgu,
+  .buton-hayalet {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-bold transition
+      active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .buton-birincil {
+    @apply text-white bg-gradient-to-r from-violet-600 to-fuchsia-500 shadow-md shadow-fuchsia-300/50
+      hover:from-violet-700 hover:to-fuchsia-600 hover:shadow-lg;
+  }
+  .buton-vurgu {
+    @apply text-amber-950 bg-gradient-to-r from-amber-300 to-orange-400 shadow-md shadow-amber-300/50
+      hover:from-amber-400 hover:to-orange-500;
+  }
+  .buton-hayalet {
+    @apply text-violet-700 hover:bg-violet-100;
+  }
+
+  /* Bildirimler */
+  .uyari-hata {
+    @apply rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700;
+  }
+  .uyari-basari {
+    @apply rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700;
+  }
+
+  /* Baglantilar ve rozetler */
+  .baglanti {
+    @apply font-bold text-fuchsia-600 hover:text-fuchsia-700 hover:underline;
+  }
+  .rozet {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}

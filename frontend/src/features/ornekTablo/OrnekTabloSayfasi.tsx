@@ -140,7 +140,7 @@ export default function OrnekTabloSayfasi() {
               placeholder="Örn: 1. Hafta Quizleri"
               value={form.baslik}
               onChange={(e) => setForm({ ...form, baslik: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none"
             />
           </div>
 
@@ -151,7 +151,7 @@ export default function OrnekTabloSayfasi() {
               placeholder="Kısa bir açıklama"
               value={form.aciklama || ''}
               onChange={(e) => setForm({ ...form, aciklama: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none"
             />
           </div>
 
@@ -161,14 +161,14 @@ export default function OrnekTabloSayfasi() {
                 type="checkbox"
                 checked={form.aktifMi}
                 onChange={(e) => setForm({ ...form, aktifMi: e.target.checked })}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+                className="rounded border-slate-300 text-violet-600 focus:ring-violet-500 w-4 h-4"
               />
               <span className="text-sm font-medium text-slate-700">Aktif olarak yayınla</span>
             </label>
 
             <button
               type="submit"
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm transition-all"
+              className="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-semibold rounded-lg text-sm transition-all"
             >
               Kaydet
             </button>
@@ -278,7 +278,7 @@ export default function OrnekTabloSayfasi() {
                         <td className="py-3 px-4 text-right space-x-2">
                           <button
                             onClick={() => handleDuzenleBaslat(item)}
-                            className="text-xs font-semibold px-2.5 py-1 text-indigo-600 hover:bg-indigo-50 rounded"
+                            className="text-xs font-semibold px-2.5 py-1 text-violet-600 hover:bg-violet-50 rounded"
                           >
                             ✏️ Düzenle
                           </button>

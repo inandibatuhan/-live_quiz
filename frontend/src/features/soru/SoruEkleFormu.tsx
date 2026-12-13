@@ -3,8 +3,6 @@ import { soruEkle } from './soruApi'
 import { SECENEK_RENKLERI } from './tipler'
 
 const SECENEK_SAYISI = 4
-const INPUT_SINIFI =
-  'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
 
 interface Props {
   quizId: string
@@ -52,24 +50,24 @@ export default function SoruEkleFormu({ quizId, varsayilanSure, onEklendi }: Pro
   }
 
   return (
-    <form onSubmit={gonder} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+    <form onSubmit={gonder} className="kart p-6 space-y-4">
       <h2 className="text-xl font-bold text-slate-800">➕ Soru Ekle (Çoktan Seçmeli)</h2>
 
       <label className="block">
-        <span className="text-sm font-medium text-slate-700">Soru metni *</span>
+        <span className="etiket">Soru metni *</span>
         <textarea
           required
           maxLength={4000}
           rows={3}
           value={metin}
           onChange={(e) => setMetin(e.target.value)}
-          className={`mt-1 ${INPUT_SINIFI}`}
+          className="girdi"
         />
       </label>
 
       <div className="grid grid-cols-2 gap-4">
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Süre (sn)</span>
+          <span className="etiket">Süre (sn)</span>
           <input
             type="number"
             required
@@ -77,11 +75,11 @@ export default function SoruEkleFormu({ quizId, varsayilanSure, onEklendi }: Pro
             max={300}
             value={sure}
             onChange={(e) => setSure(Number(e.target.value))}
-            className={`mt-1 ${INPUT_SINIFI}`}
+            className="girdi"
           />
         </label>
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Puan</span>
+          <span className="etiket">Puan</span>
           <input
             type="number"
             required
@@ -89,7 +87,7 @@ export default function SoruEkleFormu({ quizId, varsayilanSure, onEklendi }: Pro
             max={10000}
             value={puan}
             onChange={(e) => setPuan(Number(e.target.value))}
-            className={`mt-1 ${INPUT_SINIFI}`}
+            className="girdi"
           />
         </label>
       </div>
@@ -114,14 +112,14 @@ export default function SoruEkleFormu({ quizId, varsayilanSure, onEklendi }: Pro
               placeholder={`${i + 1}. seçenek`}
               value={secenek}
               onChange={(e) => secenekDegistir(i, e.target.value)}
-              className={INPUT_SINIFI}
+              className="girdi mt-0"
             />
           </div>
         ))}
       </fieldset>
 
       {hata && (
-        <p role="alert" className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm">
+        <p role="alert" className="uyari-hata">
           {hata}
         </p>
       )}
@@ -129,7 +127,7 @@ export default function SoruEkleFormu({ quizId, varsayilanSure, onEklendi }: Pro
       <button
         type="submit"
         disabled={kaydediliyor}
-        className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+        className="buton-birincil w-full py-3"
       >
         {kaydediliyor ? 'Kaydediliyor...' : 'Soruyu Ekle'}
       </button>

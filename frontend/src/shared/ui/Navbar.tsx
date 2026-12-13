@@ -1,72 +1,94 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { oturumuGetir, oturumuKapat } from '../../features/kullanici/oturum'
 
-export default function Navbar() {
-  const location = useLocation()
-  const navigate = useNavigate()
+/** Giris yapan kullanicinin menusu (soldan saga bu sirayla gorunur) */
+const UYE_LINKLERI = [
+  { baslik: '📚 Quizlerim', yol: '/quizler' },
+  { baslik: '🧪 Örnek CRUD', yol: '/ornek-tablo' },
+]
 
-  // Her sayfa degisiminde Navbar yeniden cizilir, bu yuzden localStorage'dan guncel bilgi okunur
+function basHarfler(adSoyad: string) {
+  return adSoyad
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((k) => k[0].toLocaleUpperCase('tr-TR'))
+    .join('')
+}
+
+export default function Navbar() {
+  const navigate = useNavigate()
+  // useLocation sayesinde her sayfa degisiminde Navbar yeniden cizilir;
+  // boylece giris/cikis sonrasi localStorage'daki guncel bilgi okunur
+  useLocation()
   const kullanici = oturumuGetir()
 
   function cikisYap() {
     oturumuKapat()
-    navigate('/giris')
+    navigate('/giris', { replace: true, state: { mesaj: 'Çıkış yaptın. Görüşmek üzere! 👋' } })
   }
 
-  const linkler = kullanici
-    ? [
-        { baslik: 'Quizlerim', yol: '/quizler' },
-        { baslik: 'Örnek CRUD Tablosu', yol: '/ornek-tablo' },
-      ]
-    : [
-        { baslik: 'Giriş Yap', yol: '/giris' },
-        { baslik: 'Kayıt Ol', yol: '/kayit' },
-      ]
-
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-      <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2">
-          <span className="text-xl font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-            Live Quiz
+    <header className="sticky top-0 z-50 border-b border-violet-100 bg-white/80 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 text-lg shadow-md">
+            ⚡
           </span>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-            v1.0
+          <span className="text-xl font-black bg-gradient-to-r from-violet-700 to-fuchsia-500 bg-clip-text text-transparent">
+            Live Quiz
           </span>
         </Link>
 
-        <nav className="flex items-center space-x-1">
-          {linkler.map(({ baslik, yol }) => {
-            const aktif = location.pathname === yol
-            return (
-              <Link
-                key={yol}
-                to={yol}
-                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
-                  aktif
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                {baslik}
-              </Link>
-            )
-          })}
+        {kullanici ? (
+          <div className="flex items-center gap-1 sm:gap-2">
+            <nav className="flex items-center gap-1">
+              {UYE_LINKLERI.map(({ baslik, yol }) => (
+                <NavLink
+                  key={yol}
+                  to={yol}
+                  // /quizler/123 gibi alt sayfalarda da Quizlerim aktif gorunur
+                  className={({ isActive }) =>
+                    `rounded-xl px-3 py-2 text-sm font-bold transition ${
+                      isActive
+                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white shadow'
+                        : 'text-slate-600 hover:bg-violet-100 hover:text-violet-700'
+                    }`
+                  }
+                >
+                  {baslik}
+                </NavLink>
+              ))}
+            </nav>
 
-          {kullanici && (
-            <>
-              <span className="px-3 text-sm text-slate-700">
-                Hoş geldin, <strong>{kullanici.adSoyad}</strong>
+            <div className="ml-1 flex items-center gap-2 border-l border-violet-100 pl-2 sm:pl-3">
+              <span
+                title={kullanici.adSoyad}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-400 text-sm font-black text-amber-950"
+              >
+                {basHarfler(kullanici.adSoyad)}
+              </span>
+              <span className="hidden text-sm text-slate-600 md:inline">
+                Hoş geldin, <strong className="text-slate-800">{kullanici.adSoyad}</strong>
               </span>
               <button
                 onClick={cikisYap}
-                className="px-3 py-1.5 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                className="rounded-xl px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-50"
               >
                 Çıkış Yap
               </button>
-            </>
-          )}
-        </nav>
+            </div>
+          </div>
+        ) : (
+          <nav className="flex items-center gap-2">
+            <NavLink to="/giris" className="buton-hayalet px-4 py-2 text-sm">
+              Giriş Yap
+            </NavLink>
+            <NavLink to="/kayit" className="buton-vurgu px-4 py-2 text-sm">
+              Kayıt Ol
+            </NavLink>
+          </nav>
+        )}
       </div>
     </header>
   )

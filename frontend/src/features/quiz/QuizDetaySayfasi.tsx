@@ -30,8 +30,8 @@ export default function QuizDetaySayfasi() {
   if (hata && !quiz) {
     return (
       <div className="max-w-3xl mx-auto p-6 space-y-4">
-        <Link to="/quizler" className="text-sm text-indigo-600 hover:underline">← Quizlerim</Link>
-        <div role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{hata}</div>
+        <Link to="/quizler" className="baglanti text-sm">← Quizlerim</Link>
+        <div role="alert" className="uyari-hata">{hata}</div>
       </div>
     )
   }
@@ -40,7 +40,7 @@ export default function QuizDetaySayfasi() {
 
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <Link to="/quizler" className="text-sm text-indigo-600 hover:underline">← Quizlerim</Link>
+      <Link to="/quizler" className="baglanti text-sm">← Quizlerim</Link>
 
       <div>
         <h1 className="text-3xl font-extrabold text-slate-800">{quiz.baslik}</h1>
@@ -52,13 +52,13 @@ export default function QuizDetaySayfasi() {
       </div>
 
       {quiz.sorular.length === 0 ? (
-        <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500">
+        <div className="kart border-dashed border-violet-200 p-8 text-center text-slate-500">
           Bu quizde henüz soru yok. Aşağıdaki formdan ilk soruyu ekleyin.
         </div>
       ) : (
         <ol className="space-y-4">
           {quiz.sorular.map((soru) => (
-            <li key={soru.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <li key={soru.id} className="kart p-5">
               <div className="flex items-start justify-between gap-4">
                 <h2 className="font-semibold text-slate-800 whitespace-pre-wrap">
                   {soru.sira}. {soru.metin}
@@ -74,7 +74,7 @@ export default function QuizDetaySayfasi() {
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm border ${
                       secenek.dogruMu
                         ? 'border-emerald-500 bg-emerald-50 font-semibold text-emerald-800'
-                        : 'border-slate-200 text-slate-700'
+                        : 'border-violet-100 bg-white text-slate-700'
                     }`}
                   >
                     <span className={`w-2.5 h-2.5 rounded-full ${SECENEK_RENKLERI[i % SECENEK_RENKLERI.length]}`} />

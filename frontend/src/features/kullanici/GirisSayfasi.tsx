@@ -1,17 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import AuthKart from './AuthKart'
+import SifreAlani from './SifreAlani'
 import { girisYap } from './kullaniciApi'
 import { oturumuKaydet } from './oturum'
-import type { GirisIstegi } from './tipler'
 
-const BOS_FORM: GirisIstegi = { email: '', sifre: '' }
+/** Kayit/cikis/korumali sayfadan gelirken tasinan bilgi */
+interface GelenDurum {
+  mesaj?: string
+  email?: string
+}
 
 export default function GirisSayfasi() {
   const navigate = useNavigate()
-  // Kayit sayfasindan yonlendirildiyse oradan gelen basari mesaji
-  const gelenMesaj = (useLocation().state as { mesaj?: string } | null)?.mesaj
+  const gelen = (useLocation().state ?? {}) as GelenDurum
 
-  const [form, setForm] = useState<GirisIstegi>(BOS_FORM)
+  // Kayittan geldiyse e-posta hazir dolu gelir, kullanici sadece sifresini yazar
+  const [email, setEmail] = useState(gelen.email ?? '')
+  const [sifre, setSifre] = useState('')
   const [yukleniyor, setYukleniyor] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -20,75 +26,62 @@ export default function GirisSayfasi() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const sonuc = await girisYap(form)
+      const sonuc = await girisYap({ email, sifre })
       oturumuKaydet({ kullaniciId: sonuc.kullaniciId!, adSoyad: sonuc.adSoyad! })
-      navigate('/quizler')
+      navigate('/quizler', { replace: true })
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Giris sirasinda hata olustu')
-    } finally {
+      setSifre('')
       setYukleniyor(false)
     }
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-100 p-4">
-      <form
-        onSubmit={gonder}
-        className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 space-y-4"
-      >
-        <h1 className="text-2xl font-bold text-slate-800">Live Quiz - Giris Yap</h1>
-
-        {gelenMesaj && !hata && (
-          <p role="status" className="rounded-lg bg-green-50 text-green-700 px-3 py-2 text-sm">
-            {gelenMesaj}
-          </p>
-        )}
-
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">E-posta</span>
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">Sifre</span>
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={form.sifre}
-            onChange={(e) => setForm({ ...form, sifre: e.target.value })}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </label>
-
-        {hata && (
-          <p role="alert" className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm">
-            {hata}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={yukleniyor}
-          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {yukleniyor ? 'Giris yapiliyor...' : 'Giris Yap'}
-        </button>
-
-        <p className="text-center text-sm text-slate-600">
-          Hesabınız yok mu?{' '}
-          <Link to="/kayit" className="font-semibold text-indigo-600 hover:underline">
-            Kayıt Olun
+    <AuthKart
+      emoji="🎯"
+      baslik="Tekrar hoş geldin!"
+      altBaslik="Quizlerine devam etmek için giriş yap"
+      onSubmit={gonder}
+      altBilgi={
+        <>
+          Hesabın yok mu?{' '}
+          <Link to="/kayit" className="baglanti">
+            Hemen kayıt ol
           </Link>
+        </>
+      }
+    >
+      {gelen.mesaj && !hata && (
+        <p role="status" className="uyari-basari">
+          {gelen.mesaj}
         </p>
-      </form>
-    </div>
+      )}
+
+      <label className="block">
+        <span className="etiket">E-posta</span>
+        <input
+          type="email"
+          required
+          autoFocus={!gelen.email}
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="ornek@okul.edu.tr"
+          className="girdi"
+        />
+      </label>
+
+      <SifreAlani etiket="Şifre" deger={sifre} onChange={setSifre} autoComplete="current-password" />
+
+      {hata && (
+        <p role="alert" className="uyari-hata">
+          {hata}
+        </p>
+      )}
+
+      <button type="submit" disabled={yukleniyor} className="buton-birincil w-full py-3 text-lg">
+        {yukleniyor ? 'Giriş yapılıyor...' : 'Giriş Yap 🚀'}
+      </button>
+    </AuthKart>
   )
 }

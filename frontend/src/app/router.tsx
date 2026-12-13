@@ -4,6 +4,7 @@ import KayitSayfasi from '../features/kullanici/KayitSayfasi'
 import GirisSayfasi from '../features/kullanici/GirisSayfasi'
 import OrnekTabloSayfasi from '../features/ornekTablo/OrnekTabloSayfasi'
 import KorumaliSayfa from '../shared/KorumaliSayfa'
+import MisafirSayfa from '../shared/MisafirSayfa'
 import QuizListeSayfasi from '../features/quiz/QuizListeSayfasi'
 import QuizOlusturSayfasi from '../features/quiz/QuizOlusturSayfasi'
 import QuizDetaySayfasi from '../features/quiz/QuizDetaySayfasi'
@@ -22,8 +23,14 @@ export const router = createBrowserRouter([
     children: [
       // Giriş yapılmamışsa KorumaliSayfa /giris'e yönlendirir
       { index: true, element: <Navigate to="/quizler" replace /> },
-      { path: 'giris', element: <GirisSayfasi /> },
-      { path: 'kayit', element: <KayitSayfasi /> },
+      {
+        // Giris yapmis kullanici bu sayfalara gelirse Quizlerim'e yonlendirilir
+        element: <MisafirSayfa />,
+        children: [
+          { path: 'giris', element: <GirisSayfasi /> },
+          { path: 'kayit', element: <KayitSayfasi /> },
+        ],
+      },
       { path: 'ornek-tablo', element: <OrnekTabloSayfasi /> },
       {
         element: <KorumaliSayfa />,
