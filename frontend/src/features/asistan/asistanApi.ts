@@ -1,0 +1,36 @@
+import { apiIstegi } from '../../shared/api/istemci'
+
+export interface AsistanDurumu {
+  hazir: boolean
+  model: string
+}
+
+export interface OzetSonucu {
+  baslik: string
+  ozet: string
+  anahtarNoktalar: string[]
+}
+
+export interface UretilenSoru {
+  metin: string
+  secenekler: { metin: string; dogruMu: boolean }[]
+  aciklama: string | null
+}
+
+export type OzetUzunlugu = 'kisa' | 'orta' | 'uzun'
+export type Zorluk = 'kolay' | 'orta' | 'zor'
+
+export const asistanDurumu = () => apiIstegi<AsistanDurumu>('/api/asistan/durum')
+
+export const notlariOzetle = (kullaniciId: string, notIdleri: string[], uzunluk: OzetUzunlugu) =>
+  apiIstegi<OzetSonucu>('/api/asistan/ozetle', { method: 'POST', body: JSON.stringify({ kullaniciId, notIdleri, uzunluk }) })
+
+export const soruUret = (kullaniciId: string, metin: string, adet: number, zorluk: Zorluk, secenekSayisi: number) =>
+  apiIstegi<UretilenSoru[]>('/api/asistan/soru-uret', {
+    method: 'POST',
+    body: JSON.stringify({ kullaniciId, metin, adet, zorluk, secenekSayisi }),
+  })
+
+/** Asistan bir not veya soru ekleyince acik sayfalar kendini yenilesin diye yayinlanan olay */
+export const VERI_DEGISTI = 'livequiz:veri-degisti'
+export const veriDegisti = () => window.dispatchEvent(new Event(VERI_DEGISTI))

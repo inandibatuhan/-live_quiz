@@ -1,5 +1,6 @@
 using live_quiz.Common.Eposta;
 using live_quiz.Data;
+using live_quiz.Features.Asistan;
 using live_quiz.Features.Klasor;
 using live_quiz.Features.Canli;
 using live_quiz.Features.Kullanici;
@@ -42,6 +43,8 @@ builder.Services.AddSoruFeature();
 builder.Services.AddNotFeature();
 builder.Services.AddCanliFeature();
 builder.Services.AddKlasorFeature();
+// Yapay zeka asistani (Claude). Anahtar: appsettings.Local.json "Asistan:ApiKey" veya ANTHROPIC_API_KEY
+builder.Services.AddAsistanFeature(builder.Configuration);
 
 var app = builder.Build();
 

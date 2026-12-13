@@ -8,6 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Anthropic" Version="13.20.0" />
         <PackageReference Include="MailKit" Version="5.1.0" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.22">
           <PrivateAssets>all</PrivateAssets>
