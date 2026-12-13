@@ -31,3 +31,10 @@ export interface SoruEkleIstegi {
   puan: number
   secenekler: SecenekEkleIstegi[]
 }
+
+/** Soru Deposu satiri: soru + ait oldugu quiz */
+export interface SoruDeposuItem {
+  quizId: string
+  quizBaslik: string
+  soru: SoruItem
+}

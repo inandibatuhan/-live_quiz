@@ -41,4 +41,18 @@ public class QuizController(IQuizServis servis) : ControllerBase
 
         return Ok(detay);
     }
+
+    /// <summary>Quiz bilgilerini gunceller.</summary>
+    [HttpPut("{quizId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Guncelle(Guid quizId, [FromBody] QuizGuncelleDto dto)
+        => await servis.GuncelleAsync(quizId, dto) ? NoContent() : NotFound(new { mesaj = "Quiz bulunamadı." });
+
+    /// <summary>Quizi siler (soft delete).</summary>
+    [HttpDelete("{quizId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Sil(Guid quizId)
+        => await servis.SilAsync(quizId) ? NoContent() : NotFound(new { mesaj = "Quiz bulunamadı." });
 }

@@ -2,7 +2,7 @@
  * Backend ile konusan ortak fetch sarmalayicisi.
  * API adresi .env dosyasindaki VITE_API_URL ile degistirilebilir.
  */
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5249'
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5249'
 
 export class ApiHatasi extends Error {
   durum: number

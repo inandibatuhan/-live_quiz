@@ -134,3 +134,70 @@ public class SoruServisTests
         Assert.Equal(["Birinci", "Ikinci"], sonuc!.Select(s => s.Metin));
     }
 }
+
+public class SoruGuncelleSilTests
+{
+    private readonly Mock<ISoruRepository> _repo = new();
+    private readonly SoruServis _servis;
+    private readonly Guid _quizId = Guid.NewGuid();
+
+    public SoruGuncelleSilTests() => _servis = new SoruServis(_repo.Object, new Mock<IQuizRepository>().Object);
+
+    private SoruEntity MevcutSoru(int secenekSayisi)
+    {
+        var soru = new SoruEntity { QuizId = _quizId, Metin = "Eski", Puan = 100, SureSaniye = 10, Sira = 1 };
+        soru.Secenekler = Enumerable.Range(1, secenekSayisi)
+            .Select(i => new Secenek { SoruId = soru.Id, Metin = $"E{i}", Sira = i, DogruMu = i == 1 }).ToList();
+        _repo.Setup(r => r.GetirAsync(_quizId, soru.Id)).ReturnsAsync(soru);
+        return soru;
+    }
+
+    private static SoruEkleDto Dto(int n, int dogru) => new()
+    {
+        Metin = " Yeni ", SureSaniye = 30, Puan = 2000,
+        Secenekler = Enumerable.Range(0, n).Select(i => new SecenekEkleDto { Metin = $"Y{i + 1}", DogruMu = i == dogru }).ToList()
+    };
+
+    [Fact]
+    public async Task Guncelle_CevapPuanVeSecenekleriDegistirir_FazlaSecenegiSiler()
+    {
+        var soru = MevcutSoru(4);
+
+        var sonuc = await _servis.GuncelleAsync(_quizId, soru.Id, Dto(3, 2));
+
+        Assert.True(sonuc.Basarili);
+        Assert.Equal("Yeni", soru.Metin);
+        Assert.Equal(2000, soru.Puan);
+        Assert.Equal(30, soru.SureSaniye);
+        Assert.Equal(["Y1", "Y2", "Y3"], soru.Secenekler.OrderBy(s => s.Sira).Select(s => s.Metin));
+        Assert.True(soru.Secenekler.Single(s => s.DogruMu).Sira == 3); // dogru cevap degisti
+        _repo.Verify(r => r.SecenekSilAsync(It.Is<Secenek>(s => s.Sira == 4)), Times.Once);
+        _repo.Verify(r => r.KaydetAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Guncelle_SecenekEkler()
+    {
+        var soru = MevcutSoru(2);
+        await _servis.GuncelleAsync(_quizId, soru.Id, Dto(4, 0));
+        Assert.Equal([1, 2, 3, 4], soru.Secenekler.OrderBy(s => s.Sira).Select(s => s.Sira));
+    }
+
+    [Fact]
+    public async Task Guncelle_GecersizSecenekler_KaydetmezSoruYoksa404()
+    {
+        var soru = MevcutSoru(2);
+        Assert.False((await _servis.GuncelleAsync(_quizId, soru.Id, Dto(1, 0))).Basarili);
+        Assert.True((await _servis.GuncelleAsync(_quizId, Guid.NewGuid(), Dto(2, 0))).QuizBulunamadi);
+        _repo.Verify(r => r.KaydetAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task Sil_SoftDeleteYapar()
+    {
+        var soru = MevcutSoru(2);
+        Assert.True(await _servis.SilAsync(_quizId, soru.Id));
+        Assert.NotNull(soru.SilinmeTarihi);
+        Assert.False(await _servis.SilAsync(_quizId, Guid.NewGuid()));
+    }
+}

@@ -14,3 +14,23 @@ export function girisYap(istek: GirisIstegi): Promise<GirisSonucu> {
     body: JSON.stringify(istek),
   })
 }
+
+export interface SifremiUnuttumSonucu {
+  mesaj: string
+  /** Sadece gelistirme ortaminda dolu gelir (e-posta altyapisi yok). */
+  gelistirmeBaglantisi: string | null
+}
+
+export function sifremiUnuttum(email: string): Promise<SifremiUnuttumSonucu> {
+  return apiIstegi<SifremiUnuttumSonucu>('/api/kullanici/sifremi-unuttum', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export function sifreYenile(token: string, yeniSifre: string): Promise<{ basarili: boolean; mesaj: string }> {
+  return apiIstegi('/api/kullanici/sifre-yenile', {
+    method: 'POST',
+    body: JSON.stringify({ token, yeniSifre }),
+  })
+}

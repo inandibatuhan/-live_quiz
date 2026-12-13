@@ -47,6 +47,32 @@ public class QuizServis(IQuizRepository repository) : IQuizServis
             quiz.Sorular.OrderBy(s => s.Sira).Select(SoruServis.ToDto).ToList());
     }
 
+    public async Task<bool> GuncelleAsync(Guid quizId, QuizGuncelleDto dto)
+    {
+        var quiz = await repository.GetirAsync(quizId);
+        if (quiz == null)
+            return false;
+
+        quiz.Baslik = dto.Baslik.Trim();
+        quiz.Aciklama = string.IsNullOrWhiteSpace(dto.Aciklama) ? null : dto.Aciklama.Trim();
+        quiz.VarsayilanPuanlamaTuru = dto.VarsayilanPuanlamaTuru;
+        quiz.VarsayilanSureSaniye = dto.VarsayilanSureSaniye;
+        quiz.GuncellenmeTarihi = DateTime.UtcNow;
+        await repository.KaydetAsync();
+        return true;
+    }
+
+    public async Task<bool> SilAsync(Guid quizId)
+    {
+        var quiz = await repository.GetirAsync(quizId);
+        if (quiz == null)
+            return false;
+
+        quiz.SilinmeTarihi = DateTime.UtcNow;
+        await repository.KaydetAsync();
+        return true;
+    }
+
     private static QuizDto ToDto(Quiz q) => new(
         q.Id,
         q.Baslik,

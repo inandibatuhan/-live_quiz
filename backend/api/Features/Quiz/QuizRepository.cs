@@ -36,6 +36,11 @@ public class QuizRepository(AppDbContext db) : IQuizRepository
     public Task<bool> VarMiAsync(Guid quizId)
         => db.Set<Quiz>().AnyAsync(q => q.Id == quizId && q.SilinmeTarihi == null);
 
+    public Task<Quiz?> GetirAsync(Guid quizId)
+        => db.Set<Quiz>().FirstOrDefaultAsync(q => q.Id == quizId && q.SilinmeTarihi == null);
+
+    public Task KaydetAsync() => db.SaveChangesAsync();
+
     public Task<bool> KullaniciVarMiAsync(Guid kullaniciId)
         => db.Set<KullaniciGirisi>().AnyAsync(k => k.Id == kullaniciId);
 }

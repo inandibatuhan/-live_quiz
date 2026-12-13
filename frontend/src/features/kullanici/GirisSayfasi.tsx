@@ -71,7 +71,14 @@ export default function GirisSayfasi() {
         />
       </label>
 
-      <SifreAlani etiket="Şifre" deger={sifre} onChange={setSifre} autoComplete="current-password" />
+      <div>
+        <SifreAlani etiket="Şifre" deger={sifre} onChange={setSifre} autoComplete="current-password" />
+        <div className="mt-1.5 text-right">
+          <Link to="/sifremi-unuttum" className="baglanti text-sm">
+            Şifremi unuttum
+          </Link>
+        </div>
+      </div>
 
       {hata && (
         <p role="alert" className="uyari-hata">

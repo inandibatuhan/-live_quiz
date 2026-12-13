@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace live_quiz.Features.Soru;
 
-/// <summary>Endpoint'ler: GET ve POST /api/quizler/{quizId}/sorular</summary>
+/// <summary>Endpoint'ler: /api/quizler/{quizId}/sorular (listele, ekle, guncelle, sil, kopyala)</summary>
 [ApiController]
 [Route("api/quizler/{quizId:guid}/sorular")]
 public class SoruController(ISoruServis servis) : ControllerBase
@@ -27,13 +27,47 @@ public class SoruController(ISoruServis servis) : ControllerBase
     [ProducesResponseType(typeof(SoruSonucu), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(SoruSonucu), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Ekle(Guid quizId, [FromBody] SoruEkleDto dto)
+        => SonucaCevir(await servis.EkleAsync(quizId, dto), StatusCodes.Status201Created);
+
+    /// <summary>Soruyu (metin, sure, puan, secenekler ve dogru cevap) gunceller.</summary>
+    [HttpPut("{soruId:guid}")]
+    [ProducesResponseType(typeof(SoruDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SoruSonucu), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(SoruSonucu), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Guncelle(Guid quizId, Guid soruId, [FromBody] SoruEkleDto dto)
+        => SonucaCevir(await servis.GuncelleAsync(quizId, soruId, dto), StatusCodes.Status200OK);
+
+    /// <summary>Soruyu siler (soft delete).</summary>
+    [HttpDelete("{soruId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Sil(Guid quizId, Guid soruId)
+        => await servis.SilAsync(quizId, soruId) ? NoContent() : NotFound(new { mesaj = "Soru bulunamadı." });
+
+    /// <summary>Soru Deposu'ndan bir soruyu bu quizin sonuna kopyalar.</summary>
+    [HttpPost("kopyala")]
+    [ProducesResponseType(typeof(SoruDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(SoruSonucu), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Kopyala(Guid quizId, [FromBody] SoruKopyalaDto dto)
+        => SonucaCevir(await servis.KopyalaAsync(quizId, dto.KaynakSoruId), StatusCodes.Status201Created);
+
+    private IActionResult SonucaCevir(SoruSonucu sonuc, int basariKodu)
     {
-        var sonuc = await servis.EkleAsync(quizId, dto);
         if (sonuc.QuizBulunamadi)
             return NotFound(sonuc);
         if (!sonuc.Basarili)
             return BadRequest(sonuc);
-
-        return StatusCode(StatusCodes.Status201Created, sonuc.Soru);
+        return StatusCode(basariKodu, sonuc.Soru);
     }
+}
+
+/// <summary>Endpoint: GET /api/sorular?kullaniciId=&amp;ara= (Soru Deposu)</summary>
+[ApiController]
+[Route("api/sorular")]
+public class SoruDeposuController(ISoruServis servis) : ControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType(typeof(List<SoruDeposuDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Listele([FromQuery] Guid kullaniciId, [FromQuery] string? ara)
+        => Ok(await servis.DepoListeleAsync(kullaniciId, ara));
 }

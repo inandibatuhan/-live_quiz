@@ -8,4 +8,16 @@ public interface ISoruServis
 
     /// <summary>Quiz yoksa null doner.</summary>
     Task<List<SoruDto>?> ListeleAsync(Guid quizId);
+
+    /// <summary>Metin, sure, puan ve secenekleri (dogru cevap dahil) gunceller.</summary>
+    Task<SoruSonucu> GuncelleAsync(Guid quizId, Guid soruId, SoruEkleDto dto);
+
+    /// <summary>Soft delete. Soru yoksa false.</summary>
+    Task<bool> SilAsync(Guid quizId, Guid soruId);
+
+    /// <summary>Baska bir sorunun kopyasini hedef quizin sonuna ekler.</summary>
+    Task<SoruSonucu> KopyalaAsync(Guid hedefQuizId, Guid kaynakSoruId);
+
+    /// <summary>Soru Deposu: kullanicinin tum sorulari (arama destekli).</summary>
+    Task<List<SoruDeposuDto>> DepoListeleAsync(Guid kullaniciId, string? ara);
 }

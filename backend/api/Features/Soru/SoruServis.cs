@@ -21,11 +21,9 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             return SoruSonucu.QuizYok();
 
         var secenekler = dto.Secenekler ?? [];
-        if (secenekler.Count < EnAzSecenek || secenekler.Count > EnFazlaSecenek)
-            return SoruSonucu.Hata($"Seçenek sayısı {EnAzSecenek}-{EnFazlaSecenek} arasında olmalıdır.");
-
-        if (secenekler.Count(s => s.DogruMu) != 1)
-            return SoruSonucu.Hata("Tam olarak bir doğru seçenek işaretlenmelidir.");
+        var hata = SecenekHatasi(secenekler);
+        if (hata != null)
+            return SoruSonucu.Hata(hata);
 
         var soru = new Soru
         {
@@ -51,6 +49,107 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
 
         var sorular = await repository.QuizeGoreListeleAsync(quizId);
         return sorular.OrderBy(s => s.Sira).Select(ToDto).ToList();
+    }
+
+    public async Task<SoruSonucu> GuncelleAsync(Guid quizId, Guid soruId, SoruEkleDto dto)
+    {
+        var soru = await repository.GetirAsync(quizId, soruId);
+        if (soru == null)
+            return SoruSonucu.SoruYok();
+
+        var yeniSecenekler = dto.Secenekler ?? [];
+        var hata = SecenekHatasi(yeniSecenekler);
+        if (hata != null)
+            return SoruSonucu.Hata(hata);
+
+        soru.Metin = dto.Metin.Trim();
+        soru.SureSaniye = dto.SureSaniye;
+        soru.Puan = dto.Puan;
+        soru.GuncellenmeTarihi = DateTime.UtcNow;
+
+        // Secenekler yerinde guncellenir: (SoruId, Sira) benzersiz oldugu icin
+        // once mevcutlar degistirilir, fazlalar silinir, eksikler eklenir.
+        var mevcut = soru.Secenekler.OrderBy(s => s.Sira).ToList();
+        for (var i = 0; i < yeniSecenekler.Count; i++)
+        {
+            if (i < mevcut.Count)
+            {
+                mevcut[i].Metin = yeniSecenekler[i].Metin.Trim();
+                mevcut[i].DogruMu = yeniSecenekler[i].DogruMu;
+            }
+            else
+            {
+                soru.Secenekler.Add(new Secenek
+                {
+                    SoruId = soru.Id,
+                    Metin = yeniSecenekler[i].Metin.Trim(),
+                    DogruMu = yeniSecenekler[i].DogruMu,
+                    Sira = i + 1
+                });
+            }
+        }
+        foreach (var fazla in mevcut.Skip(yeniSecenekler.Count))
+        {
+            soru.Secenekler.Remove(fazla);
+            await repository.SecenekSilAsync(fazla);
+        }
+
+        await repository.KaydetAsync();
+        return SoruSonucu.Tamam(ToDto(soru), "Soru güncellendi");
+    }
+
+    public async Task<bool> SilAsync(Guid quizId, Guid soruId)
+    {
+        var soru = await repository.GetirAsync(quizId, soruId);
+        if (soru == null)
+            return false;
+
+        // Soft delete: gecmis canli oturumlardaki cevaplar bozulmasin
+        soru.SilinmeTarihi = DateTime.UtcNow;
+        await repository.KaydetAsync();
+        return true;
+    }
+
+    public async Task<SoruSonucu> KopyalaAsync(Guid hedefQuizId, Guid kaynakSoruId)
+    {
+        if (!await quizRepository.VarMiAsync(hedefQuizId))
+            return SoruSonucu.QuizYok();
+
+        var kaynak = await repository.IdIleGetirAsync(kaynakSoruId);
+        if (kaynak == null)
+            return SoruSonucu.SoruYok();
+
+        var kopya = new Soru
+        {
+            QuizId = hedefQuizId,
+            SoruTuru = kaynak.SoruTuru,
+            Metin = kaynak.Metin,
+            Sira = await repository.EnBuyukSiraAsync(hedefQuizId) + 1,
+            SureSaniye = kaynak.SureSaniye,
+            Puan = kaynak.Puan,
+            Secenekler = kaynak.Secenekler.OrderBy(s => s.Sira)
+                .Select(s => new Secenek { Metin = s.Metin, DogruMu = s.DogruMu, Sira = s.Sira })
+                .ToList()
+        };
+
+        await repository.EkleAsync(kopya);
+        return SoruSonucu.Tamam(ToDto(kopya), "Soru quize kopyalandı");
+    }
+
+    public async Task<List<SoruDeposuDto>> DepoListeleAsync(Guid kullaniciId, string? ara)
+    {
+        var kayitlar = await repository.KullaniciyaGoreListeleAsync(kullaniciId, ara);
+        return kayitlar.Select(k => new SoruDeposuDto(k.QuizId, k.QuizBaslik, ToDto(k.Soru))).ToList();
+    }
+
+    /// <summary>Secenek kurallari; hata yoksa null.</summary>
+    public static string? SecenekHatasi(List<SecenekEkleDto> secenekler)
+    {
+        if (secenekler.Count < EnAzSecenek || secenekler.Count > EnFazlaSecenek)
+            return $"Seçenek sayısı {EnAzSecenek}-{EnFazlaSecenek} arasında olmalıdır.";
+        if (secenekler.Count(s => s.DogruMu) != 1)
+            return "Tam olarak bir doğru seçenek işaretlenmelidir.";
+        return null;
     }
 
     /// <summary>Entity -> DTO. QuizServis de detay ekraninda kullanir.</summary>

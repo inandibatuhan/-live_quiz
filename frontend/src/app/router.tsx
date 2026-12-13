@@ -8,6 +8,13 @@ import MisafirSayfa from '../shared/MisafirSayfa'
 import QuizListeSayfasi from '../features/quiz/QuizListeSayfasi'
 import QuizOlusturSayfasi from '../features/quiz/QuizOlusturSayfasi'
 import QuizDetaySayfasi from '../features/quiz/QuizDetaySayfasi'
+import SifremiUnuttumSayfasi from '../features/kullanici/SifremiUnuttumSayfasi'
+import SifreYenileSayfasi from '../features/kullanici/SifreYenileSayfasi'
+import SoruDeposuSayfasi from '../features/soru/SoruDeposuSayfasi'
+import NotlarSayfasi from '../features/not/NotlarSayfasi'
+import CanliSunucuSayfasi from '../features/canli/CanliSunucuSayfasi'
+import KatilSayfasi from '../features/canli/KatilSayfasi'
+import OyuncuSayfasi from '../features/canli/OyuncuSayfasi'
 
 /**
  * Tüm sayfa yönlendirmeleri burada tanımlanır.
@@ -29,15 +36,23 @@ export const router = createBrowserRouter([
         children: [
           { path: 'giris', element: <GirisSayfasi /> },
           { path: 'kayit', element: <KayitSayfasi /> },
+          { path: 'sifremi-unuttum', element: <SifremiUnuttumSayfasi /> },
+          { path: 'sifre-yenile', element: <SifreYenileSayfasi /> },
         ],
       },
       { path: 'ornek-tablo', element: <OrnekTabloSayfasi /> },
+      // Canli oyuna katilim herkese acik (uyelik gerekmez)
+      { path: 'katil', element: <KatilSayfasi /> },
+      { path: 'oyna', element: <OyuncuSayfasi /> },
       {
         element: <KorumaliSayfa />,
         children: [
           { path: 'quizler', element: <QuizListeSayfasi /> },
           { path: 'quizler/yeni', element: <QuizOlusturSayfasi /> },
           { path: 'quizler/:quizId', element: <QuizDetaySayfasi /> },
+          { path: 'soru-deposu', element: <SoruDeposuSayfasi /> },
+          { path: 'notlar', element: <NotlarSayfasi /> },
+          { path: 'canli/:oturumId', element: <CanliSunucuSayfasi /> },
         ],
       },
     ],

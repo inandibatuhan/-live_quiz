@@ -29,4 +29,46 @@ public class SoruRepository(AppDbContext db) : ISoruRepository
             .AsNoTracking()
             .ToListAsync();
     }
+
+    public Task<Soru?> GetirAsync(Guid quizId, Guid soruId)
+    {
+        return db.Set<Soru>()
+            .Include(s => s.Secenekler)
+            .FirstOrDefaultAsync(s => s.Id == soruId && s.QuizId == quizId && s.SilinmeTarihi == null);
+    }
+
+    public Task<Soru?> IdIleGetirAsync(Guid soruId)
+    {
+        return db.Set<Soru>()
+            .Include(s => s.Secenekler)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == soruId && s.SilinmeTarihi == null);
+    }
+
+    public async Task<List<SoruDeposuKaydi>> KullaniciyaGoreListeleAsync(Guid kullaniciId, string? ara)
+    {
+        // Quiz entity'si "Quiz" klasorunde; namespace ile karismasin diye tam adla yaziliyor
+        var sorgu =
+            from s in db.Set<Soru>().Include(s => s.Secenekler)
+            join q in db.Set<Quiz.Quiz>() on s.QuizId equals q.Id
+            where q.KullaniciId == kullaniciId && q.SilinmeTarihi == null && s.SilinmeTarihi == null
+            select new { Soru = s, QuizId = q.Id, QuizBaslik = q.Baslik, s.OlusturulmaTarihi };
+
+        if (!string.IsNullOrWhiteSpace(ara))
+        {
+            var kalip = $"%{ara.Trim()}%";
+            sorgu = sorgu.Where(x => EF.Functions.ILike(x.Soru.Metin, kalip) || EF.Functions.ILike(x.QuizBaslik, kalip));
+        }
+
+        var liste = await sorgu.OrderByDescending(x => x.OlusturulmaTarihi).AsNoTracking().ToListAsync();
+        return liste.Select(x => new SoruDeposuKaydi(x.Soru, x.QuizId, x.QuizBaslik)).ToList();
+    }
+
+    public Task SecenekSilAsync(Secenek secenek)
+    {
+        db.Set<Secenek>().Remove(secenek);
+        return Task.CompletedTask;
+    }
+
+    public Task KaydetAsync() => db.SaveChangesAsync();
 }

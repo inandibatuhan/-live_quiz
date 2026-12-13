@@ -8,4 +8,9 @@ public interface IQuizRepository
     Task<Quiz?> SorularlaGetirAsync(Guid quizId);
     Task<bool> VarMiAsync(Guid quizId);
     Task<bool> KullaniciVarMiAsync(Guid kullaniciId);
+
+    /// <summary>Silinmemis quizi degisiklik takibi acik getirir.</summary>
+    Task<Quiz?> GetirAsync(Guid quizId);
+
+    Task KaydetAsync();
 }

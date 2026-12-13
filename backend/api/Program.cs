@@ -1,5 +1,7 @@
 using live_quiz.Data;
+using live_quiz.Features.Canli;
 using live_quiz.Features.Kullanici;
+using live_quiz.Features.Not;
 using live_quiz.Features.OrnekTablo;
 using live_quiz.Features.Quiz;
 using live_quiz.Features.Soru;
@@ -22,15 +24,18 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // React gelistirme sunucusunun (Vite) API'ye erisebilmesi icin
 var izinliKaynaklar = builder.Configuration.GetSection("Cors:Kaynaklar").Get<string[]>()
-                      ?? ["http://localhost:5173"];
+                      ?? ["http://localhost:5173", "http://127.0.0.1:5173"];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins(izinliKaynaklar).AllowAnyHeader().AllowAnyMethod()));
+    p.WithOrigins(izinliKaynaklar).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+// AllowCredentials: SignalR baglantisi (negotiate) cerez/kimlik bilgisiyle gelir
 
 // ---- Feature kayitlari: her feature icin BIR satir ekleyin ----
 builder.Services.AddKullaniciFeature();
 builder.Services.AddOrnekTabloFeature();
 builder.Services.AddQuizFeature();
 builder.Services.AddSoruFeature();
+builder.Services.AddNotFeature();
+builder.Services.AddCanliFeature();
 
 var app = builder.Build();
 
@@ -42,6 +47,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseCors();
 app.MapControllers();
+app.MapCanliFeature();
 
 app.Run();
 
