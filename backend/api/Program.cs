@@ -44,7 +44,7 @@ builder.Services.AddNotFeature();
 builder.Services.AddCanliFeature();
 builder.Services.AddKlasorFeature();
 // Yapay zeka asistani (Claude). Anahtar: appsettings.Local.json "Asistan:ApiKey" veya ANTHROPIC_API_KEY
-builder.Services.AddAsistanFeature(builder.Configuration);
+builder.Services.AddAsistanFeature();
 
 var app = builder.Build();
 

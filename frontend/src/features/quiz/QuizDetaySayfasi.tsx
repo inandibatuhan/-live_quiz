@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useVeriDegistiginde } from '../asistan/asistanApi'
 import { canliBaslat } from '../canli/canliApi'
 import { oturumuGetir } from '../kullanici/oturum'
 import DepodanEklePaneli from '../soru/DepodanEklePaneli'
@@ -28,6 +29,7 @@ export default function QuizDetaySayfasi() {
   const [baslatiliyor, setBaslatiliyor] = useState(false)
 
   const yenile = () => setYenilemeSayaci((n) => n + 1)
+  useVeriDegistiginde(yenile)
 
   useEffect(() => {
     let aktif = true

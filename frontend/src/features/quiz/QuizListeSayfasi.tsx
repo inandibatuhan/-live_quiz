@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useVeriDegistiginde } from '../asistan/asistanApi'
 import { oturumuGetir } from '../kullanici/oturum'
 import { quizleriListele } from './quizApi'
 import { PUANLAMA_ETIKETLERI, type QuizItem } from './tipler'
@@ -8,6 +9,9 @@ import { PUANLAMA_ETIKETLERI, type QuizItem } from './tipler'
 export default function QuizListeSayfasi() {
   const [quizler, setQuizler] = useState<QuizItem[] | null>(null)
   const [hata, setHata] = useState<string | null>(null)
+  // Asistan quize soru ekleyince soru sayilari guncellensin
+  const [sayac, setSayac] = useState(0)
+  useVeriDegistiginde(() => setSayac((n) => n + 1))
 
   useEffect(() => {
     const kullanici = oturumuGetir()
@@ -20,7 +24,7 @@ export default function QuizListeSayfasi() {
     return () => {
       aktif = false
     }
-  }, [])
+  }, [sayac])
 
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">

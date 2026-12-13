@@ -2,6 +2,7 @@ using System.Text.Json;
 using live_quiz.Data;
 using live_quiz.Features.Asistan;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Moq;
 
 namespace tests.Features.Asistan;
@@ -17,7 +18,7 @@ public class AsistanServisTests
           .ReturnsAsync(cevapJson);
         // Soru uretimi veritabanina dokunmaz; baglam sadece kurucu icin (baglanti acilmaz)
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql("Host=yok").Options);
-        return (new AsistanServis(db, yz.Object, new AsistanAyarlari()), yz);
+        return (new AsistanServis(db, yz.Object), yz);
     }
 
     private static SoruUretDto Dto(int adet = 5) => new() { Metin = "Fotosentez bitkilerin isik enerjisini kimyasal enerjiye cevirmesidir.", Adet = adet };
@@ -80,5 +81,67 @@ public class AsistanServisTests
 
         var hata = await Assert.ThrowsAsync<YapayZekaHatasi>(() => servis.SoruUretAsync(Dto()));
         Assert.Contains("okunamadı", hata.Message);
+    }
+
+    [Fact]
+    public async Task SoruUret_UzunSecenekleriVeritabaniSinirinaKirpar()
+    {
+        var uzun = new string('x', 900);
+        var (servis, _) = Kur($$"""{"sorular":[{"metin":"S","secenekler":[{"metin":"{{uzun}}","dogruMu":true},{"metin":"b","dogruMu":false}],"aciklama":"  "}]}""");
+
+        var s = Assert.Single(await servis.SoruUretAsync(Dto()));
+        Assert.Equal(500, s.Secenekler[0].Metin.Length);
+        Assert.Null(s.Aciklama);
+    }
+
+    [Fact]
+    public async Task Ozetle_OtuzdanFazlaNot_AnlasilirHataVerir()
+    {
+        var (servis, yz) = Kur("{}");
+        var dto = new OzetleDto { NotIdleri = Enumerable.Range(0, 31).Select(_ => Guid.NewGuid()).ToList() };
+
+        var hata = await Assert.ThrowsAsync<YapayZekaHatasi>(() => servis.OzetleAsync(dto));
+        Assert.Contains("30", hata.Message);
+        yz.Verify(x => x.UretAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<JsonElement?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+}
+
+public class ClaudeIstemcisiTests
+{
+    private static ClaudeIstemcisi Istemci(string? anahtar, string? model = null)
+    {
+        var ayarlar = new Dictionary<string, string?> { ["Asistan:ApiKey"] = anahtar, ["Asistan:Model"] = model };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(ayarlar).Build();
+        return new ClaudeIstemcisi(config, Microsoft.Extensions.Logging.Abstractions.NullLogger<ClaudeIstemcisi>.Instance);
+    }
+
+    private static bool OrtamdaKimlikVar =>
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")) ||
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN"));
+
+    [Fact]
+    public void GecerliBicimdeAnahtar_HazirSayilir_VeModelVarsayilanOpus()
+    {
+        var i = Istemci("sk-ant-api03-deneme");
+        Assert.True(i.Hazir);
+        Assert.Equal("claude-opus-5-5", i.Model);
+    }
+
+    [Theory]
+    [InlineData("sk-ant-...")]   // README'deki ornek deger
+    [InlineData("yanlis-anahtar")]
+    public void OrnekVeyaBozukAnahtar_HazirSayilmaz(string anahtar)
+    {
+        Assert.False(Istemci(anahtar).Hazir);
+    }
+
+    [Fact]
+    public async Task AnahtarYokken_Uret_KurulumMesajiVerir()
+    {
+        if (OrtamdaKimlikVar) return; // bu makinede ortam anahtari varsa test anlamsiz
+        var i = Istemci(null);
+        if (i.Hazir) return; // ant ile giris yapilmis
+        var hata = await Assert.ThrowsAsync<YapayZekaHatasi>(() => i.UretAsync("s", "i"));
+        Assert.Contains("ayarlanmadı", hata.Message);
     }
 }

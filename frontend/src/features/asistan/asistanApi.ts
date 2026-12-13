@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { apiIstegi } from '../../shared/api/istemci'
 
 export interface AsistanDurumu {
@@ -34,3 +35,16 @@ export const soruUret = (kullaniciId: string, metin: string, adet: number, zorlu
 /** Asistan bir not veya soru ekleyince acik sayfalar kendini yenilesin diye yayinlanan olay */
 export const VERI_DEGISTI = 'livequiz:veri-degisti'
 export const veriDegisti = () => window.dispatchEvent(new Event(VERI_DEGISTI))
+
+/** Asistan (veya baska bir yer) not/soru ekleyince fn calisir; sayfalar listesini yeniler. */
+export function useVeriDegistiginde(fn: () => void) {
+  const ref = useRef(fn)
+  useEffect(() => {
+    ref.current = fn
+  })
+  useEffect(() => {
+    const dinle = () => ref.current()
+    window.addEventListener(VERI_DEGISTI, dinle)
+    return () => window.removeEventListener(VERI_DEGISTI, dinle)
+  }, [])
+}

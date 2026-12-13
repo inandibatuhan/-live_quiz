@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import KlasorPaneli from '../klasor/KlasorPaneli'
 import { KLASOR_RENKLERI, useKlasorler, type KlasorSecimi } from '../klasor/klasorApi'
-import { VERI_DEGISTI } from '../asistan/asistanApi'
+import { useVeriDegistiginde } from '../asistan/asistanApi'
 import { oturumuGetir } from '../kullanici/oturum'
 import NotDuzenleyici from './NotDuzenleyici'
 import { NOT_RENKLERI, istegeCevir, maddeIsaretle, notEkle, notGuncelle, notlariListele, notSil, type NotItem } from './notApi'
@@ -29,11 +29,7 @@ export default function NotlarSayfasi() {
     klasorleriYenile()
   }
 
-  useEffect(() => {
-    const dinle = () => setSayac((n) => n + 1)
-    window.addEventListener(VERI_DEGISTI, dinle)
-    return () => window.removeEventListener(VERI_DEGISTI, dinle)
-  }, [])
+  useVeriDegistiginde(yenile)
 
   useEffect(() => {
     if (!kullaniciId) return

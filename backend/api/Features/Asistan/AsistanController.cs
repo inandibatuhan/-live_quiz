@@ -4,7 +4,7 @@ namespace live_quiz.Features.Asistan;
 
 [ApiController]
 [Route("api/asistan")]
-public class AsistanController(IAsistanServis servis) : ControllerBase
+public class AsistanController(IAsistanServis servis, ILogger<AsistanController> logger) : ControllerBase
 {
     [HttpGet("durum")]
     public IActionResult Durum() => Ok(servis.Durum());
@@ -27,15 +27,22 @@ public class AsistanController(IAsistanServis servis) : ControllerBase
         {
             return BadRequest(new { mesaj = ex.Message });
         }
+        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return new EmptyResult(); // kullanici sayfayi kapatti
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Asistan beklenmeyen hata");
+            return StatusCode(500, new { mesaj = "Asistanda beklenmeyen bir hata oluştu. Tekrar dene." });
+        }
     }
 }
 
 public static class AsistanFeature
 {
-    public static IServiceCollection AddAsistanFeature(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddAsistanFeature(this IServiceCollection services)
     {
-        var ayar = config.GetSection("Asistan").Get<AsistanAyarlari>() ?? new AsistanAyarlari();
-        services.AddSingleton(ayar);
         services.AddSingleton<IYapayZekaIstemcisi, ClaudeIstemcisi>();
         services.AddScoped<IAsistanServis, AsistanServis>();
         return services;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useKlasorler } from '../klasor/klasorApi'
 import { oturumuGetir } from '../kullanici/oturum'
@@ -11,6 +11,7 @@ import {
   asistanDurumu,
   notlariOzetle,
   soruUret,
+  useVeriDegistiginde,
   veriDegisti,
   type AsistanDurumu,
   type OzetSonucu,
@@ -32,10 +33,28 @@ export default function AsistanPaneli() {
   const [sekme, setSekme] = useState<Sekme>('ozet')
   const [durum, setDurum] = useState<AsistanDurumu | null>(null)
   const [kaynakMetin, setKaynakMetin] = useState('')
+  // Panel her acildiginda artar; sekmeler notlari/quizleri yeniden ceker
+  const [acilis, setAcilis] = useState(0)
+
+  const durumKontrol = useCallback(() => {
+    asistanDurumu()
+      .then(setDurum)
+      .catch(() => setDurum({ hazir: false, model: '' }))
+  }, [])
+
+  function ac() {
+    setAcik(true)
+    setAcilis((n) => n + 1)
+    // Anahtar sonradan eklenmis olabilir: hazir degilse her acilista yeniden sor
+    if (!durum?.hazir) durumKontrol()
+  }
 
   useEffect(() => {
-    if (acik && !durum) asistanDurumu().then(setDurum).catch(() => setDurum({ hazir: false, model: '' }))
-  }, [acik, durum])
+    if (!acik) return
+    const tus = (e: KeyboardEvent) => e.key === 'Escape' && setAcik(false)
+    window.addEventListener('keydown', tus)
+    return () => window.removeEventListener('keydown', tus)
+  }, [acik])
 
   if (!kullanici) return null
 
@@ -43,7 +62,7 @@ export default function AsistanPaneli() {
     <>
       {!acik && (
         <button
-          onClick={() => setAcik(true)}
+          onClick={ac}
           className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-2xl bg-gradient-to-b from-violet-600 to-fuchsia-500 px-2.5 py-4 text-white shadow-xl transition hover:pr-4"
           aria-label="Yapay zeka asistanını aç"
         >
@@ -57,6 +76,7 @@ export default function AsistanPaneli() {
           acik ? 'translate-x-0' : 'pointer-events-none translate-x-full'
         }`}
         aria-hidden={!acik}
+        inert={!acik}
         aria-label="Yapay zeka asistanı"
       >
         <header className="flex items-center gap-3 border-b border-violet-100 bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 py-3 text-white">
@@ -92,13 +112,15 @@ export default function AsistanPaneli() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-          {durum === null && acik && <p className="text-sm text-slate-500">Hazırlanıyor...</p>}
-          {durum && !durum.hazir && <KurulumBilgisi />}
-          {durum?.hazir && acik && (
+          {durum === null && <p className="text-sm text-slate-500">Hazırlanıyor...</p>}
+          {durum && !durum.hazir && <KurulumBilgisi onKontrol={durumKontrol} />}
+          {/* Panel kapansa da sekmeler bellekte kalir: ozet ve uretilen sorular kaybolmaz */}
+          {durum?.hazir && (
             <>
               <div hidden={sekme !== 'ozet'}>
                 <OzetSekmesi
                   kullaniciId={kullanici.kullaniciId}
+                  acilis={acilis}
                   onSoruUret={(metin) => {
                     setKaynakMetin(metin)
                     setSekme('soru')
@@ -106,7 +128,7 @@ export default function AsistanPaneli() {
                 />
               </div>
               <div hidden={sekme !== 'soru'}>
-                <SoruSekmesi kullaniciId={kullanici.kullaniciId} metin={kaynakMetin} setMetin={setKaynakMetin} />
+                <SoruSekmesi kullaniciId={kullanici.kullaniciId} acilis={acilis} metin={kaynakMetin} setMetin={setKaynakMetin} />
               </div>
             </>
           )}
@@ -116,7 +138,7 @@ export default function AsistanPaneli() {
   )
 }
 
-function KurulumBilgisi() {
+function KurulumBilgisi({ onKontrol }: { onKontrol: () => void }) {
   return (
     <div className="space-y-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 text-sm text-slate-700">
       <p className="font-bold text-amber-800">🔑 Asistan için bir Claude API anahtarı gerekiyor</p>
@@ -133,23 +155,38 @@ function KurulumBilgisi() {
             {'"Asistan": { "ApiKey": "sk-ant-..." }'}
           </pre>
         </li>
-        <li>Backend'i yeniden başlat.</li>
+        <li>Dosyayı kaydet ve aşağıdaki düğmeye bas (backend'i yeniden başlatmana gerek yok).</li>
       </ol>
+      <button onClick={onKontrol} className="buton-birincil w-full py-2 text-sm">
+        🔄 Tekrar kontrol et
+      </button>
       <p className="text-xs text-slate-500">Bu dosya git'e gönderilmez; anahtarın GitHub'a çıkmaz.</p>
     </div>
   )
 }
 
 function Dusunuyor({ metin }: { metin: string }) {
+  const [saniye, setSaniye] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setSaniye((s) => s + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-violet-50 p-4 text-sm font-semibold text-violet-700">
-      <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-violet-300 border-t-violet-700" />
-      {metin}
+    <div className="flex items-center gap-3 rounded-2xl bg-violet-50 p-4 text-sm font-semibold text-violet-700" role="status">
+      <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-[3px] border-violet-300 border-t-violet-700" />
+      <span className="flex-1">
+        {metin}
+        <span className="block text-xs font-normal text-violet-500">
+          {saniye} sn · genelde 10-60 sn sürer, paneli kapatabilirsin
+        </span>
+      </span>
     </div>
   )
 }
 
-function OzetSekmesi({ kullaniciId, onSoruUret }: { kullaniciId: string; onSoruUret: (metin: string) => void }) {
+const EN_FAZLA_NOT = 30
+
+function OzetSekmesi({ kullaniciId, acilis, onSoruUret }: { kullaniciId: string; acilis: number; onSoruUret: (metin: string) => void }) {
   const [notlar, setNotlar] = useState<NotItem[] | null>(null)
   const [secili, setSecili] = useState<Set<string>>(new Set())
   const [uzunluk, setUzunluk] = useState<OzetUzunlugu>('orta')
@@ -158,9 +195,23 @@ function OzetSekmesi({ kullaniciId, onSoruUret }: { kullaniciId: string; onSoruU
   const [mesaj, setMesaj] = useState<Mesaj>(null)
   const [kaydedildi, setKaydedildi] = useState(false)
 
+  const [sayac, setSayac] = useState(0)
+  useVeriDegistiginde(() => setSayac((n) => n + 1))
+
   useEffect(() => {
-    notlariListele(kullaniciId).then(setNotlar).catch((e) => setMesaj({ tur: 'hata', metin: hataMetni(e) }))
-  }, [kullaniciId])
+    let aktif = true
+    notlariListele(kullaniciId)
+      .then((liste) => {
+        if (!aktif) return
+        setNotlar(liste)
+        // Baska yerde silinen notlar secimden cikar
+        setSecili((s) => new Set([...s].filter((id) => liste.some((n) => n.id === id))))
+      })
+      .catch((e) => aktif && setMesaj({ tur: 'hata', metin: hataMetni(e) }))
+    return () => {
+      aktif = false
+    }
+  }, [kullaniciId, acilis, sayac])
 
   const hepsi = notlar !== null && notlar.length > 0 && secili.size === notlar.length
 
@@ -255,11 +306,14 @@ function OzetSekmesi({ kullaniciId, onSoruUret }: { kullaniciId: string; onSoruU
           <option value="orta">Orta özet</option>
           <option value="uzun">Ayrıntılı özet</option>
         </select>
-        <button onClick={ozetle} disabled={secili.size === 0 || calisiyor} className="buton-birincil flex-1 py-2">
+        <button onClick={ozetle} disabled={secili.size === 0 || secili.size > EN_FAZLA_NOT || calisiyor} className="buton-birincil flex-1 py-2">
           ✨ Özetle
         </button>
       </div>
 
+      {secili.size > EN_FAZLA_NOT && (
+        <p className="uyari-hata">Bir seferde en fazla {EN_FAZLA_NOT} not özetlenebilir ({secili.size} seçili).</p>
+      )}
       {calisiyor && <Dusunuyor metin="Notların okunuyor ve özetleniyor..." />}
       {mesaj && <p className={mesaj.tur === 'basari' ? 'uyari-basari' : 'uyari-hata'}>{mesaj.metin}</p>}
 
@@ -300,7 +354,17 @@ function OzetSekmesi({ kullaniciId, onSoruUret }: { kullaniciId: string; onSoruU
   )
 }
 
-function SoruSekmesi({ kullaniciId, metin, setMetin }: { kullaniciId: string; metin: string; setMetin: (m: string) => void }) {
+function SoruSekmesi({
+  kullaniciId,
+  acilis,
+  metin,
+  setMetin,
+}: {
+  kullaniciId: string
+  acilis: number
+  metin: string
+  setMetin: (m: string) => void
+}) {
   const [adet, setAdet] = useState(5)
   const [zorluk, setZorluk] = useState<Zorluk>('orta')
   const [secenekSayisi, setSecenekSayisi] = useState(4)
@@ -311,11 +375,29 @@ function SoruSekmesi({ kullaniciId, metin, setMetin }: { kullaniciId: string; me
   const [quizler, setQuizler] = useState<QuizItem[]>([])
   const [quizId, setQuizId] = useState('')
   const [klasorId, setKlasorId] = useState('')
-  const { klasorler } = useKlasorler('Soru')
+  const [ekleniyor, setEkleniyor] = useState(false)
+  const { klasorler, yenile: klasorleriYenile } = useKlasorler('Soru')
+  const [sayac, setSayac] = useState(0)
+  useVeriDegistiginde(() => setSayac((n) => n + 1))
 
   useEffect(() => {
-    quizleriListele(kullaniciId).then(setQuizler).catch(() => {})
-  }, [kullaniciId])
+    let aktif = true
+    quizleriListele(kullaniciId)
+      .then((liste) => {
+        if (!aktif) return
+        setQuizler(liste)
+        // Secili quiz silindiyse secimi bosalt
+        setQuizId((id) => (liste.some((q) => q.id === id) ? id : ''))
+      })
+      .catch(() => {})
+    return () => {
+      aktif = false
+    }
+  }, [kullaniciId, acilis, sayac])
+
+  useEffect(() => {
+    if (acilis > 0) klasorleriYenile()
+  }, [acilis, klasorleriYenile])
 
   async function uret() {
     setCalisiyor(true)
@@ -335,12 +417,14 @@ function SoruSekmesi({ kullaniciId, metin, setMetin }: { kullaniciId: string; me
   async function quizeEkle() {
     const quiz = quizler.find((q) => q.id === quizId)
     if (!quiz || !sorular) return
-    setCalisiyor(true)
+    setEkleniyor(true)
     setMesaj(null)
-    let eklenen = 0
-    try {
-      for (const i of [...secili].sort((a, b) => a - b)) {
-        const s = sorular[i]
+    // Eklenenler hata olsa bile listeden cikarilir; tekrar basinca ayni soru iki kez eklenmez
+    const eklenenler = new Set<number>()
+    let hata: unknown = null
+    for (const i of [...secili].sort((a, b) => a - b)) {
+      const s = sorular[i]
+      try {
         await soruEkle(quiz.id, {
           metin: s.metin,
           sureSaniye: quiz.varsayilanSureSaniye,
@@ -348,17 +432,21 @@ function SoruSekmesi({ kullaniciId, metin, setMetin }: { kullaniciId: string; me
           klasorId: klasorId || null,
           secenekler: s.secenekler,
         })
-        eklenen++
+        eklenenler.add(i)
+      } catch (e) {
+        hata = e
+        break
       }
-      setMesaj({ tur: 'basari', metin: `✔ ${eklenen} soru "${quiz.baslik}" quizine eklendi.` })
-      setSorular((liste) => liste?.filter((_, i) => !secili.has(i)) ?? null)
-      setSecili(new Set())
-      veriDegisti()
-    } catch (e) {
-      setMesaj({ tur: 'hata', metin: `${eklenen} soru eklendi, sonra hata oluştu: ${hataMetni(e)}` })
-    } finally {
-      setCalisiyor(false)
     }
+    setSorular((liste) => liste?.filter((_, i) => !eklenenler.has(i)) ?? null)
+    setSecili(new Set())
+    if (eklenenler.size > 0) veriDegisti()
+    setMesaj(
+      hata
+        ? { tur: 'hata', metin: `${eklenenler.size} soru eklendi, sonra hata oluştu: ${hataMetni(hata)}` }
+        : { tur: 'basari', metin: `✔ ${eklenenler.size} soru "${quiz.baslik}" quizine eklendi.` },
+    )
+    setEkleniyor(false)
   }
 
   return (
@@ -403,11 +491,15 @@ function SoruSekmesi({ kullaniciId, metin, setMetin }: { kullaniciId: string; me
         </label>
       </div>
 
-      <button onClick={uret} disabled={metin.trim().length < 20 || calisiyor} className="buton-birincil w-full py-2.5">
+      <button onClick={uret} disabled={metin.trim().length < 20 || calisiyor || ekleniyor} className="buton-birincil w-full py-2.5">
         ✨ Soruları üret
       </button>
 
-      {calisiyor && <Dusunuyor metin={sorular ? 'Sorular quize ekleniyor...' : 'Sorular hazırlanıyor...'} />}
+      {metin.trim().length > 0 && metin.trim().length < 20 && (
+        <p className="text-xs text-slate-500">Soru üretmek için en az 20 karakterlik bir metin gerekiyor.</p>
+      )}
+      {calisiyor && <Dusunuyor metin="Sorular hazırlanıyor..." />}
+      {ekleniyor && <Dusunuyor metin="Sorular quize ekleniyor..." />}
       {mesaj && <p className={mesaj.tur === 'basari' ? 'uyari-basari' : 'uyari-hata'}>{mesaj.metin}</p>}
 
       {sorular && sorular.length > 0 && (
@@ -491,7 +583,7 @@ function SoruSekmesi({ kullaniciId, metin, setMetin }: { kullaniciId: string; me
                     ))}
                   </select>
                 </div>
-                <button onClick={quizeEkle} disabled={!quizId || secili.size === 0 || calisiyor} className="buton-birincil w-full py-2 text-sm">
+                <button onClick={quizeEkle} disabled={!quizId || secili.size === 0 || ekleniyor} className="buton-birincil w-full py-2 text-sm">
                   + Seçilen {secili.size} soruyu quize ekle
                 </button>
               </>
