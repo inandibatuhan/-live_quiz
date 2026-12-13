@@ -11,8 +11,13 @@ public class SifremiUnuttumDto
 
 public class SifreYenileDto
 {
-    [Required(ErrorMessage = "Bağlantı geçersiz.")]
-    public string Token { get; set; } = string.Empty;
+    [Required(ErrorMessage = "E-posta zorunludur.")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta giriniz.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Kod zorunludur.")]
+    [RegularExpression(@"^\s*\d{6}\s*$", ErrorMessage = "Kod 6 haneli olmalıdır.")]
+    public string Kod { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Yeni şifre zorunludur.")]
     [MinLength(6, ErrorMessage = "Şifre en az 6 karakter olmalıdır.")]
@@ -20,10 +25,7 @@ public class SifreYenileDto
     public string YeniSifre { get; set; } = string.Empty;
 }
 
-/// <summary>
-/// Token sadece servisten controller'a tasinir. Controller onu e-posta yerine
-/// (sunucuda e-posta altyapisi yok) yalnizca Development ortaminda cevaba ekler.
-/// </summary>
-public record SifremiUnuttumSonucu(string Mesaj, string? Token);
+/// <summary>Hesabin var olup olmadigi belli olmasin diye mesaj her durumda aynidir.</summary>
+public record SifremiUnuttumSonucu(string Mesaj);
 
 public record SifreYenileSonucu(bool Basarili, string Mesaj);

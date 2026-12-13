@@ -15,22 +15,17 @@ export function girisYap(istek: GirisIstegi): Promise<GirisSonucu> {
   })
 }
 
-export interface SifremiUnuttumSonucu {
-  mesaj: string
-  /** Sadece gelistirme ortaminda dolu gelir (e-posta altyapisi yok). */
-  gelistirmeBaglantisi: string | null
-}
-
-export function sifremiUnuttum(email: string): Promise<SifremiUnuttumSonucu> {
-  return apiIstegi<SifremiUnuttumSonucu>('/api/kullanici/sifremi-unuttum', {
+/** Kayitli e-postaya 6 haneli sifirlama kodu gonderilir (hesap var mi belli olmaz). */
+export function sifremiUnuttum(email: string): Promise<{ mesaj: string }> {
+  return apiIstegi('/api/kullanici/sifremi-unuttum', {
     method: 'POST',
     body: JSON.stringify({ email }),
   })
 }
 
-export function sifreYenile(token: string, yeniSifre: string): Promise<{ basarili: boolean; mesaj: string }> {
+export function sifreYenile(email: string, kod: string, yeniSifre: string): Promise<{ basarili: boolean; mesaj: string }> {
   return apiIstegi('/api/kullanici/sifre-yenile', {
     method: 'POST',
-    body: JSON.stringify({ token, yeniSifre }),
+    body: JSON.stringify({ email, kod, yeniSifre }),
   })
 }

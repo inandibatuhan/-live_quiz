@@ -10,7 +10,8 @@ public interface IKullaniciRepository
 
     // Sifre sifirlama
     Task SifirlamaEkleAsync(SifreSifirlama sifirlama);
-    Task<SifreSifirlama?> SifirlamaGetirAsync(string tokenHash);
+    /// <summary>Kullanicinin en son kod talebi (degisiklik takibi acik).</summary>
+    Task<SifreSifirlama?> SonSifirlamaGetirAsync(Guid kullaniciId);
 
     /// <summary>Takip edilen entity'lerdeki degisiklikleri kaydeder.</summary>
     Task KaydetAsync();

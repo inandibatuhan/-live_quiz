@@ -156,6 +156,44 @@ namespace live_quiz.Migrations
                     b.ToTable("KatilimciCevap", (string)null);
                 });
 
+            modelBuilder.Entity("live_quiz.Features.Klasor.Klasor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime?>("GuncellenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("KullaniciId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("OlusturulmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Renk")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciId", "Tur", "Ad")
+                        .IsUnique();
+
+                    b.ToTable("Klasor", (string)null);
+                });
+
             modelBuilder.Entity("live_quiz.Features.Kullanici.KullaniciGirisi", b =>
                 {
                     b.Property<Guid>("Id")
@@ -207,6 +245,14 @@ namespace live_quiz.Migrations
                     b.Property<DateTime?>("GuncellenmeTarihi")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("HataliDeneme")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KodHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid>("KullaniciId")
                         .HasColumnType("uuid");
 
@@ -216,17 +262,9 @@ namespace live_quiz.Migrations
                     b.Property<DateTime>("OlusturulmaTarihi")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("KullaniciId");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
+                    b.HasIndex("KullaniciId", "OlusturulmaTarihi");
 
                     b.ToTable("SifreSifirlama", (string)null);
                 });
@@ -250,6 +288,9 @@ namespace live_quiz.Migrations
                         .HasMaxLength(5000)
                         .HasColumnType("character varying(5000)");
 
+                    b.Property<Guid?>("KlasorId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("KullaniciId")
                         .HasColumnType("uuid");
 
@@ -266,9 +307,44 @@ namespace live_quiz.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("KlasorId");
+
                     b.HasIndex("KullaniciId");
 
                     b.ToTable("Not", (string)null);
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Not.NotMadde", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("GuncellenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("NotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("OlusturulmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Tamamlandi")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NotId", "Sira");
+
+                    b.ToTable("NotMadde", (string)null);
                 });
 
             modelBuilder.Entity("live_quiz.Features.OrnekTablo.OrnekTablo", b =>
@@ -398,6 +474,9 @@ namespace live_quiz.Migrations
                     b.Property<string>("KlasikCevap")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("KlasorId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Metin")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -430,6 +509,8 @@ namespace live_quiz.Migrations
                         .HasColumnType("boolean");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("KlasorId");
 
                     b.HasIndex("QuizId", "Sira")
                         .IsUnique();
@@ -482,6 +563,15 @@ namespace live_quiz.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("live_quiz.Features.Klasor.Klasor", b =>
+                {
+                    b.HasOne("live_quiz.Features.Kullanici.KullaniciGirisi", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("live_quiz.Features.Kullanici.SifreSifirlama", b =>
                 {
                     b.HasOne("live_quiz.Features.Kullanici.KullaniciGirisi", null)
@@ -493,9 +583,23 @@ namespace live_quiz.Migrations
 
             modelBuilder.Entity("live_quiz.Features.Not.Not", b =>
                 {
+                    b.HasOne("live_quiz.Features.Klasor.Klasor", null)
+                        .WithMany()
+                        .HasForeignKey("KlasorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("live_quiz.Features.Kullanici.KullaniciGirisi", null)
                         .WithMany()
                         .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Not.NotMadde", b =>
+                {
+                    b.HasOne("live_quiz.Features.Not.Not", null)
+                        .WithMany("Maddeler")
+                        .HasForeignKey("NotId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -520,6 +624,11 @@ namespace live_quiz.Migrations
 
             modelBuilder.Entity("live_quiz.Features.Soru.Soru", b =>
                 {
+                    b.HasOne("live_quiz.Features.Klasor.Klasor", null)
+                        .WithMany()
+                        .HasForeignKey("KlasorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("live_quiz.Features.Quiz.Quiz", null)
                         .WithMany("Sorular")
                         .HasForeignKey("QuizId")
@@ -535,6 +644,11 @@ namespace live_quiz.Migrations
             modelBuilder.Entity("live_quiz.Features.Canli.Katilimci", b =>
                 {
                     b.Navigation("Cevaplar");
+                });
+
+            modelBuilder.Entity("live_quiz.Features.Not.Not", b =>
+                {
+                    b.Navigation("Maddeler");
                 });
 
             modelBuilder.Entity("live_quiz.Features.Quiz.Quiz", b =>

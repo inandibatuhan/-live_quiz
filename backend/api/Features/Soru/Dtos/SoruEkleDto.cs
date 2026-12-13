@@ -18,6 +18,9 @@ public class SoruEkleDto
     [Range(1, 10000, ErrorMessage = "Puan 1-10000 arasında olmalıdır.")]
     public int Puan { get; set; } = 1000;
 
+    /// <summary>Soru Deposu'nda saklanacagi klasor (bos = klasorsuz).</summary>
+    public Guid? KlasorId { get; set; }
+
     [Required(ErrorMessage = "Seçenekler zorunludur.")]
     public List<SecenekEkleDto> Secenekler { get; set; } = [];
 }

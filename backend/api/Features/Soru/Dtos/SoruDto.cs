@@ -9,5 +9,6 @@ public record SoruDto(
     int Sira,
     int SureSaniye,
     int Puan,
-    List<SecenekDto> Secenekler
+    List<SecenekDto> Secenekler,
+    Guid? KlasorId = null
 );

@@ -8,11 +8,7 @@ namespace live_quiz.Features.Kullanici;
 /// </summary>
 [ApiController]
 [Route("api/kullanici")]
-public class KullaniciController(
-    IKullaniciServis servis,
-    IWebHostEnvironment ortam,
-    IConfiguration ayarlar,
-    ILogger<KullaniciController> log) : ControllerBase
+public class KullaniciController(IKullaniciServis servis) : ControllerBase
 {
     [HttpPost("kayit")]
     [ProducesResponseType(typeof(KayitSonucu), StatusCodes.Status201Created)]
@@ -40,30 +36,16 @@ public class KullaniciController(
         return Ok(sonuc);
     }
 
-    /// <summary>
-    /// Sifre yenileme baglantisi olusturur. E-posta altyapisi olmadigi icin baglanti
-    /// sunucu loguna yazilir ve SADECE Development ortaminda cevapta da doner.
-    /// </summary>
+    /// <summary>Kayitli e-postaya 6 haneli sifre sifirlama kodu gonderir.</summary>
     [HttpPost("sifremi-unuttum")]
+    [ProducesResponseType(typeof(SifremiUnuttumSonucu), StatusCodes.Status200OK)]
     public async Task<IActionResult> SifremiUnuttum([FromBody] SifremiUnuttumDto dto)
-    {
-        var sonuc = await servis.SifremiUnuttumAsync(dto);
-        string? baglanti = null;
-        if (sonuc.Token != null)
-        {
-            var frontend = ayarlar["Uygulama:FrontendAdresi"] ?? "http://localhost:5173";
-            baglanti = $"{frontend.TrimEnd('/')}/sifre-yenile?token={sonuc.Token}";
-            log.LogInformation("Sifre yenileme baglantisi olusturuldu: {Baglanti}", baglanti);
-        }
+        => Ok(await servis.SifremiUnuttumAsync(dto));
 
-        return Ok(new
-        {
-            mesaj = sonuc.Mesaj,
-            gelistirmeBaglantisi = ortam.IsDevelopment() ? baglanti : null
-        });
-    }
-
+    /// <summary>E-posta + kod + yeni sifre ile sifreyi gunceller.</summary>
     [HttpPost("sifre-yenile")]
+    [ProducesResponseType(typeof(SifreYenileSonucu), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SifreYenileSonucu), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SifreYenile([FromBody] SifreYenileDto dto)
     {
         var sonuc = await servis.SifreYenileAsync(dto);

@@ -9,8 +9,8 @@ public class SifreSifirlamaConfiguration : IEntityTypeConfiguration<SifreSifirla
     {
         builder.ToTable("SifreSifirlama");
         builder.HasKey(s => s.Id);
-        builder.Property(s => s.TokenHash).IsRequired().HasMaxLength(64);
-        builder.HasIndex(s => s.TokenHash).IsUnique();
+        builder.Property(s => s.KodHash).IsRequired().HasMaxLength(64);
+        builder.HasIndex(s => new { s.KullaniciId, s.OlusturulmaTarihi });
 
         builder.HasOne<KullaniciGirisi>()
             .WithMany()

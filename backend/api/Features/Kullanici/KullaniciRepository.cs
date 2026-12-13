@@ -26,8 +26,11 @@ public class KullaniciRepository(AppDbContext db) : IKullaniciRepository
         await db.SaveChangesAsync();
     }
 
-    public Task<SifreSifirlama?> SifirlamaGetirAsync(string tokenHash)
-        => db.Set<SifreSifirlama>().FirstOrDefaultAsync(s => s.TokenHash == tokenHash);
+    public Task<SifreSifirlama?> SonSifirlamaGetirAsync(Guid kullaniciId)
+        => db.Set<SifreSifirlama>()
+            .Where(s => s.KullaniciId == kullaniciId)
+            .OrderByDescending(s => s.OlusturulmaTarihi)
+            .FirstOrDefaultAsync();
 
     public Task KaydetAsync() => db.SaveChangesAsync();
 }

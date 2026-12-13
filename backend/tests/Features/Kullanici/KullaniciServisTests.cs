@@ -19,7 +19,8 @@ public class KullaniciServisTests
 
     public KullaniciServisTests()
     {
-        _servis = new KullaniciServis(_repo.Object, _hasher);
+        _servis = new KullaniciServis(_repo.Object, _hasher, new Mock<live_quiz.Common.Eposta.IEpostaServis>().Object,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<KullaniciServis>.Instance);
     }
 
     private static KayitDto GecerliDto() => new()

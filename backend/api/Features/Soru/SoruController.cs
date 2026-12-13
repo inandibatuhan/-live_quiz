@@ -70,4 +70,25 @@ public class SoruDeposuController(ISoruServis servis) : ControllerBase
     [ProducesResponseType(typeof(List<SoruDeposuDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Listele([FromQuery] Guid kullaniciId, [FromQuery] string? ara)
         => Ok(await servis.DepoListeleAsync(kullaniciId, ara));
+
+    /// <summary>Secili sorulari klasore tasir (klasorId bos = klasorden cikar).</summary>
+    [HttpPost("toplu/tasi")]
+    public async Task<IActionResult> TopluTasi([FromBody] TopluSoruDto dto)
+    {
+        var sonuc = await servis.TopluTasiAsync(dto);
+        return sonuc == null ? NotFound(new { mesaj = "Klasör bulunamadı." }) : Ok(sonuc);
+    }
+
+    /// <summary>Secili sorulari bir quize kopyalar.</summary>
+    [HttpPost("toplu/kopyala")]
+    public async Task<IActionResult> TopluKopyala([FromBody] TopluSoruDto dto)
+    {
+        var sonuc = await servis.TopluKopyalaAsync(dto);
+        return sonuc == null ? NotFound(new { mesaj = "Hedef quiz bulunamadı." }) : Ok(sonuc);
+    }
+
+    /// <summary>Secili sorulari siler.</summary>
+    [HttpPost("toplu/sil")]
+    public async Task<IActionResult> TopluSil([FromBody] TopluSoruDto dto)
+        => Ok(await servis.TopluSilAsync(dto));
 }

@@ -201,3 +201,61 @@ public class SoruGuncelleSilTests
         Assert.False(await _servis.SilAsync(_quizId, Guid.NewGuid()));
     }
 }
+
+public class SoruDeposuTopluTests
+{
+    private readonly Mock<ISoruRepository> _repo = new();
+    private readonly Mock<IQuizRepository> _quizRepo = new();
+    private readonly SoruServis _servis;
+    private readonly Guid _kullanici = Guid.NewGuid();
+
+    public SoruDeposuTopluTests() => _servis = new SoruServis(_repo.Object, _quizRepo.Object);
+
+    private List<SoruEntity> Sorular(int n)
+    {
+        var liste = Enumerable.Range(1, n).Select(i => new SoruEntity { Metin = $"S{i}", Sira = i }).ToList();
+        _repo.Setup(r => r.KullanicininSorulariAsync(_kullanici, It.IsAny<IReadOnlyCollection<Guid>>()))
+             .ReturnsAsync(liste);
+        return liste;
+    }
+
+    [Fact]
+    public async Task TopluTasi_SorularKlasoreGider()
+    {
+        var klasor = Guid.NewGuid();
+        var sorular = Sorular(3);
+        _repo.Setup(r => r.KlasorGecerliMiAsync(klasor, _kullanici)).ReturnsAsync(true);
+
+        var sonuc = await _servis.TopluTasiAsync(new() { KullaniciId = _kullanici, KlasorId = klasor, SoruIdleri = sorular.Select(s => s.Id).ToList() });
+
+        Assert.Equal(3, sonuc!.Etkilenen);
+        Assert.All(sorular, s => Assert.Equal(klasor, s.KlasorId));
+        _repo.Verify(r => r.KaydetAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task TopluTasi_BaskasininKlasoru_Reddedilir()
+    {
+        Sorular(1);
+        var sonuc = await _servis.TopluTasiAsync(new() { KullaniciId = _kullanici, KlasorId = Guid.NewGuid(), SoruIdleri = [Guid.NewGuid()] });
+        Assert.Null(sonuc);
+        _repo.Verify(r => r.KaydetAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task TopluSil_SadeceKullanicininSorulariSilinir()
+    {
+        var sorular = Sorular(2);
+        var sonuc = await _servis.TopluSilAsync(new() { KullaniciId = _kullanici, SoruIdleri = [sorular[0].Id, sorular[1].Id, Guid.NewGuid()] });
+        Assert.Equal(2, sonuc.Etkilenen);
+        Assert.All(sorular, s => Assert.NotNull(s.SilinmeTarihi));
+    }
+
+    [Fact]
+    public async Task TopluKopyala_BaskasininQuizine_Reddedilir()
+    {
+        var hedef = Guid.NewGuid();
+        _repo.Setup(r => r.QuizSahibiAsync(hedef)).ReturnsAsync(Guid.NewGuid());
+        Assert.Null(await _servis.TopluKopyalaAsync(new() { KullaniciId = _kullanici, HedefQuizId = hedef, SoruIdleri = [Guid.NewGuid()] }));
+    }
+}

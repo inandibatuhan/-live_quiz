@@ -1,4 +1,6 @@
+using live_quiz.Common.Eposta;
 using live_quiz.Data;
+using live_quiz.Features.Klasor;
 using live_quiz.Features.Canli;
 using live_quiz.Features.Kullanici;
 using live_quiz.Features.Not;
@@ -30,12 +32,16 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 // AllowCredentials: SignalR baglantisi (negotiate) cerez/kimlik bilgisiyle gelir
 
 // ---- Feature kayitlari: her feature icin BIR satir ekleyin ----
+// Sifre sifirlama kodu gibi e-postalar (ayarlar: appsettings "Eposta" bolumu)
+builder.Services.AddEposta(builder.Configuration);
+
 builder.Services.AddKullaniciFeature();
 builder.Services.AddOrnekTabloFeature();
 builder.Services.AddQuizFeature();
 builder.Services.AddSoruFeature();
 builder.Services.AddNotFeature();
 builder.Services.AddCanliFeature();
+builder.Services.AddKlasorFeature();
 
 var app = builder.Build();
 

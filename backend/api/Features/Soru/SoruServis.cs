@@ -21,7 +21,7 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             return SoruSonucu.QuizYok();
 
         var secenekler = dto.Secenekler ?? [];
-        var hata = SecenekHatasi(secenekler);
+        var hata = SecenekHatasi(secenekler) ?? await KlasorHatasiAsync(quizId, dto.KlasorId);
         if (hata != null)
             return SoruSonucu.Hata(hata);
 
@@ -33,6 +33,7 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             Sira = await repository.EnBuyukSiraAsync(quizId) + 1,
             SureSaniye = dto.SureSaniye,
             Puan = dto.Puan,
+            KlasorId = dto.KlasorId,
             Secenekler = secenekler
                 .Select((s, i) => new Secenek { Metin = s.Metin.Trim(), DogruMu = s.DogruMu, Sira = i + 1 })
                 .ToList()
@@ -58,13 +59,14 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             return SoruSonucu.SoruYok();
 
         var yeniSecenekler = dto.Secenekler ?? [];
-        var hata = SecenekHatasi(yeniSecenekler);
+        var hata = SecenekHatasi(yeniSecenekler) ?? await KlasorHatasiAsync(quizId, dto.KlasorId);
         if (hata != null)
             return SoruSonucu.Hata(hata);
 
         soru.Metin = dto.Metin.Trim();
         soru.SureSaniye = dto.SureSaniye;
         soru.Puan = dto.Puan;
+        soru.KlasorId = dto.KlasorId;
         soru.GuncellenmeTarihi = DateTime.UtcNow;
 
         // Secenekler yerinde guncellenir: (SoruId, Sira) benzersiz oldugu icin
@@ -79,13 +81,16 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             }
             else
             {
-                soru.Secenekler.Add(new Secenek
+                var yeni = new Secenek
                 {
                     SoruId = soru.Id,
                     Metin = yeniSecenekler[i].Metin.Trim(),
                     DogruMu = yeniSecenekler[i].DogruMu,
                     Sira = i + 1
-                });
+                };
+                await repository.SecenekEkleAsync(yeni);
+                if (!soru.Secenekler.Contains(yeni))
+                    soru.Secenekler.Add(yeni);
             }
         }
         foreach (var fazla in mevcut.Skip(yeniSecenekler.Count))
@@ -94,7 +99,15 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             await repository.SecenekSilAsync(fazla);
         }
 
-        await repository.KaydetAsync();
+        try
+        {
+            await repository.KaydetAsync();
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            // Gecmis canli oturumlarda secilmis bir secenek silinemez (cevap kayitlari ona bagli)
+            return SoruSonucu.Hata("Bu soru canlı oyunda cevaplandığı için seçenek sayısı azaltılamaz. Seçenek metinlerini değiştirebilirsin.");
+        }
         return SoruSonucu.Tamam(ToDto(soru), "Soru güncellendi");
     }
 
@@ -127,6 +140,7 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
             Sira = await repository.EnBuyukSiraAsync(hedefQuizId) + 1,
             SureSaniye = kaynak.SureSaniye,
             Puan = kaynak.Puan,
+            KlasorId = kaynak.KlasorId,
             Secenekler = kaynak.Secenekler.OrderBy(s => s.Sira)
                 .Select(s => new Secenek { Metin = s.Metin, DogruMu = s.DogruMu, Sira = s.Sira })
                 .ToList()
@@ -140,6 +154,67 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
     {
         var kayitlar = await repository.KullaniciyaGoreListeleAsync(kullaniciId, ara);
         return kayitlar.Select(k => new SoruDeposuDto(k.QuizId, k.QuizBaslik, ToDto(k.Soru))).ToList();
+    }
+
+    // ---------------- SORU DEPOSU TOPLU ISLEMLER ----------------
+
+    public const int TopluEnFazla = 200;
+
+    /// <summary>Secili sorulari bir klasore tasir (KlasorId bos ise klasorden cikarir).</summary>
+    public async Task<TopluSonuc?> TopluTasiAsync(TopluSoruDto dto)
+    {
+        if (dto.KlasorId != null && !await repository.KlasorGecerliMiAsync(dto.KlasorId, dto.KullaniciId))
+            return null;
+
+        var sorular = await repository.KullanicininSorulariAsync(dto.KullaniciId, Sinirla(dto.SoruIdleri));
+        foreach (var s in sorular)
+        {
+            s.KlasorId = dto.KlasorId;
+            s.GuncellenmeTarihi = DateTime.UtcNow;
+        }
+        await repository.KaydetAsync();
+        return new TopluSonuc(sorular.Count, dto.KlasorId == null
+            ? $"{sorular.Count} soru klasörden çıkarıldı."
+            : $"{sorular.Count} soru klasöre taşındı.");
+    }
+
+    /// <summary>Secili sorularin kopyalarini hedef quizin sonuna ekler (secim sirasiyla).</summary>
+    public async Task<TopluSonuc?> TopluKopyalaAsync(TopluSoruDto dto)
+    {
+        if (dto.HedefQuizId == null || await repository.QuizSahibiAsync(dto.HedefQuizId.Value) != dto.KullaniciId
+            || !await quizRepository.VarMiAsync(dto.HedefQuizId.Value))
+            return null;
+
+        var idler = Sinirla(dto.SoruIdleri);
+        var sahipOlunan = (await repository.KullanicininSorulariAsync(dto.KullaniciId, idler)).Select(s => s.Id).ToHashSet();
+        var adet = 0;
+        foreach (var id in idler.Where(sahipOlunan.Contains))
+        {
+            if ((await KopyalaAsync(dto.HedefQuizId.Value, id)).Basarili)
+                adet++;
+        }
+        return new TopluSonuc(adet, $"{adet} soru quize kopyalandı.");
+    }
+
+    /// <summary>Secili sorulari siler (soft delete).</summary>
+    public async Task<TopluSonuc> TopluSilAsync(TopluSoruDto dto)
+    {
+        var sorular = await repository.KullanicininSorulariAsync(dto.KullaniciId, Sinirla(dto.SoruIdleri));
+        foreach (var s in sorular)
+            s.SilinmeTarihi = DateTime.UtcNow;
+        await repository.KaydetAsync();
+        return new TopluSonuc(sorular.Count, $"{sorular.Count} soru silindi.");
+    }
+
+    private static List<Guid> Sinirla(List<Guid>? idler) => (idler ?? []).Distinct().Take(TopluEnFazla).ToList();
+
+    /// <summary>Klasor secildiyse quiz sahibinin soru klasoru olmali; hata yoksa null.</summary>
+    private async Task<string?> KlasorHatasiAsync(Guid quizId, Guid? klasorId)
+    {
+        if (klasorId == null)
+            return null;
+        var sahip = await repository.QuizSahibiAsync(quizId);
+        return await repository.KlasorGecerliMiAsync(klasorId, sahip) ? null : "Seçilen klasör bulunamadı.";
     }
 
     /// <summary>Secenek kurallari; hata yoksa null.</summary>
@@ -162,5 +237,6 @@ public class SoruServis(ISoruRepository repository, IQuizRepository quizReposito
         s.Puan,
         s.Secenekler.OrderBy(sc => sc.Sira)
             .Select(sc => new SecenekDto(sc.Id, sc.Metin, sc.Sira, sc.DogruMu))
-            .ToList());
+            .ToList(),
+        s.KlasorId);
 }

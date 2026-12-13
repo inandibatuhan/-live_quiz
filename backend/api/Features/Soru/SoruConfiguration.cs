@@ -20,6 +20,9 @@ public class SoruConfiguration : IEntityTypeConfiguration<Soru>
             .HasForeignKey(sc => sc.SoruId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Klasor silinirse soru silinmez, klasorsuz kalir
+        builder.HasOne<Klasor.Klasor>().WithMany().HasForeignKey(s => s.KlasorId).OnDelete(DeleteBehavior.SetNull);
+
         // Ayni quizde ayni sira numarasi iki kez kullanilamaz
         builder.HasIndex(s => new { s.QuizId, s.Sira }).IsUnique();
     }

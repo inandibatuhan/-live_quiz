@@ -13,5 +13,15 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  # Gelistirme icin sahte e-posta sunucusu: uygulamanin gonderdigi e-postalar
+  # http://localhost:8025 adresinde gorunur, gercek kimseye gitmez.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: live_quiz_mailpit
+    restart: "no"
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   postgres_data:

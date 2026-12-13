@@ -20,4 +20,12 @@ public interface ISoruServis
 
     /// <summary>Soru Deposu: kullanicinin tum sorulari (arama destekli).</summary>
     Task<List<SoruDeposuDto>> DepoListeleAsync(Guid kullaniciId, string? ara);
+
+    /// <summary>Klasor gecersizse null.</summary>
+    Task<TopluSonuc?> TopluTasiAsync(TopluSoruDto dto);
+
+    /// <summary>Hedef quiz yoksa/kullanicinin degilse null.</summary>
+    Task<TopluSonuc?> TopluKopyalaAsync(TopluSoruDto dto);
+
+    Task<TopluSonuc> TopluSilAsync(TopluSoruDto dto);
 }

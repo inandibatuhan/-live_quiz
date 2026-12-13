@@ -9,7 +9,6 @@ import QuizListeSayfasi from '../features/quiz/QuizListeSayfasi'
 import QuizOlusturSayfasi from '../features/quiz/QuizOlusturSayfasi'
 import QuizDetaySayfasi from '../features/quiz/QuizDetaySayfasi'
 import SifremiUnuttumSayfasi from '../features/kullanici/SifremiUnuttumSayfasi'
-import SifreYenileSayfasi from '../features/kullanici/SifreYenileSayfasi'
 import SoruDeposuSayfasi from '../features/soru/SoruDeposuSayfasi'
 import NotlarSayfasi from '../features/not/NotlarSayfasi'
 import CanliSunucuSayfasi from '../features/canli/CanliSunucuSayfasi'
@@ -37,7 +36,8 @@ export const router = createBrowserRouter([
           { path: 'giris', element: <GirisSayfasi /> },
           { path: 'kayit', element: <KayitSayfasi /> },
           { path: 'sifremi-unuttum', element: <SifremiUnuttumSayfasi /> },
-          { path: 'sifre-yenile', element: <SifreYenileSayfasi /> },
+          // Eski baglanti tabanli adres: artik kod ile sifirlaniyor
+          { path: 'sifre-yenile', element: <Navigate to="/sifremi-unuttum" replace /> },
         ],
       },
       { path: 'ornek-tablo', element: <OrnekTabloSayfasi /> },

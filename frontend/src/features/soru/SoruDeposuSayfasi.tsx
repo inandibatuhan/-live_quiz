@@ -1,31 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import KlasorPaneli from '../klasor/KlasorPaneli'
+import { KLASOR_RENKLERI, useKlasorler, type KlasorSecimi } from '../klasor/klasorApi'
 import { oturumuGetir } from '../kullanici/oturum'
 import { quizleriListele } from '../quiz/quizApi'
 import type { QuizItem } from '../quiz/tipler'
-import { soruDeposu, soruKopyala } from './soruApi'
+import { soruDeposu, topluKopyala, topluSil, topluTasi } from './soruApi'
 import { SECENEK_RENKLERI, type SoruDeposuItem } from './tipler'
 
-/** Soru Deposu: tum quizlerindeki sorular tek yerde; ara, cevaplari gor, baska quize kopyala. */
+/**
+ * Soru Deposu: tum sorular kutucuklu liste halinde. Soldan klasor sec, kutucuklarla
+ * birden fazla soru sec; secilenleri klasore tasi, bir quize kopyala veya sil.
+ */
 export default function SoruDeposuSayfasi() {
+  const kullaniciId = oturumuGetir()?.kullaniciId ?? ''
   const [ara, setAra] = useState('')
   const [liste, setListe] = useState<SoruDeposuItem[] | null>(null)
   const [quizler, setQuizler] = useState<QuizItem[]>([])
-  const [acikId, setAcikId] = useState<string | null>(null)
+  const [klasorSecimi, setKlasorSecimi] = useState<KlasorSecimi>('tumu')
+  const [secili, setSecili] = useState<Set<string>>(new Set())
+  const [acik, setAcik] = useState<Set<string>>(new Set())
   const [mesaj, setMesaj] = useState<{ tur: 'basari' | 'hata'; metin: string } | null>(null)
+  const [mesgul, setMesgul] = useState(false)
+  const [sayac, setSayac] = useState(0)
+  const { klasorler, yenile: klasorleriYenile } = useKlasorler('Soru')
+
+  const yenile = () => {
+    setSayac((n) => n + 1)
+    klasorleriYenile()
+  }
 
   useEffect(() => {
-    const kullanici = oturumuGetir()
-    if (!kullanici) return
-    quizleriListele(kullanici.kullaniciId).then(setQuizler).catch(() => {})
-  }, [])
+    if (kullaniciId) quizleriListele(kullaniciId).then(setQuizler).catch(() => {})
+  }, [kullaniciId])
 
   useEffect(() => {
-    const kullanici = oturumuGetir()
-    if (!kullanici) return
+    if (!kullaniciId) return
     let aktif = true
     const t = setTimeout(() => {
-      soruDeposu(kullanici.kullaniciId, ara)
+      soruDeposu(kullaniciId, ara)
         .then((v) => aktif && setListe(v))
         .catch((err) => aktif && setMesaj({ tur: 'hata', metin: err instanceof Error ? err.message : 'Yüklenemedi.' }))
     }, 250)
@@ -33,103 +46,237 @@ export default function SoruDeposuSayfasi() {
       aktif = false
       clearTimeout(t)
     }
-  }, [ara])
+  }, [ara, kullaniciId, sayac])
 
-  async function kopyala(soruId: string, hedefQuizId: string) {
-    if (!hedefQuizId) return
+  // Secili klasore gore filtrelenmis liste
+  const gorunen = useMemo(
+    () =>
+      (liste ?? []).filter(({ soru }) =>
+        klasorSecimi === 'tumu' ? true : klasorSecimi === 'klasorsuz' ? !soru.klasorId : soru.klasorId === klasorSecimi,
+      ),
+    [liste, klasorSecimi],
+  )
+  const gorunenSecili = gorunen.filter((k) => secili.has(k.soru.id))
+  const hepsiSecili = gorunen.length > 0 && gorunenSecili.length === gorunen.length
+  const klasorAdi = (id: string | null) => klasorler.find((k) => k.id === id)
+
+  function sec(id: string) {
+    setSecili((s) => {
+      const yeni = new Set(s)
+      if (yeni.has(id)) yeni.delete(id)
+      else yeni.add(id)
+      return yeni
+    })
+  }
+
+  function hepsiniSec() {
+    setSecili(hepsiSecili ? new Set() : new Set(gorunen.map((k) => k.soru.id)))
+  }
+
+  function ac(id: string) {
+    setAcik((s) => {
+      const yeni = new Set(s)
+      if (yeni.has(id)) yeni.delete(id)
+      else yeni.add(id)
+      return yeni
+    })
+  }
+
+  async function topluIslem(fn: () => Promise<{ mesaj: string }>, secimiTemizle = true) {
+    setMesgul(true)
+    setMesaj(null)
     try {
-      await soruKopyala(hedefQuizId, soruId)
-      const hedef = quizler.find((q) => q.id === hedefQuizId)
-      setMesaj({ tur: 'basari', metin: `Soru "${hedef?.baslik}" quizine kopyalandı ✔` })
+      const sonuc = await fn()
+      setMesaj({ tur: 'basari', metin: `✔ ${sonuc.mesaj}` })
+      if (secimiTemizle) setSecili(new Set())
+      yenile()
     } catch (err) {
-      setMesaj({ tur: 'hata', metin: err instanceof Error ? err.message : 'Kopyalanamadı.' })
+      setMesaj({ tur: 'hata', metin: err instanceof Error ? err.message : 'İşlem başarısız.' })
+    } finally {
+      setMesgul(false)
     }
   }
 
+  const idler = gorunenSecili.map((k) => k.soru.id)
+  const baslik =
+    klasorSecimi === 'tumu' ? 'Tüm sorular' : klasorSecimi === 'klasorsuz' ? 'Klasörsüz sorular' : klasorAdi(klasorSecimi)?.ad
+
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5 p-6">
       <div>
         <h1 className="text-3xl font-extrabold text-slate-800">📦 Soru Deposu</h1>
         <p className="mt-1 text-slate-600">
-          Tüm quizlerindeki sorular burada. Ara, cevaplarına göz at, istediğini başka bir quize kopyala.
+          Sorularını klasörlerde sakla. Kutucuklarla seç; klasöre taşı, quize kopyala veya sil.
         </p>
       </div>
 
-      <input value={ara} onChange={(e) => setAra(e.target.value)} placeholder="🔎 Soru metni veya quiz adı ara..." className="girdi" />
+      <div className="grid gap-5 lg:grid-cols-[230px_1fr]">
+        <KlasorPaneli
+          tur="Soru"
+          klasorler={klasorler}
+          secili={klasorSecimi}
+          onSec={(s) => {
+            setKlasorSecimi(s)
+            setSecili(new Set())
+          }}
+          onDegisti={yenile}
+          toplamSayi={liste?.length ?? 0}
+          klasorsuzSayi={(liste ?? []).filter((k) => !k.soru.klasorId).length}
+        />
 
-      {mesaj && <p className={mesaj.tur === 'basari' ? 'uyari-basari' : 'uyari-hata'}>{mesaj.metin}</p>}
-      {liste === null && <p className="text-slate-500">Yükleniyor...</p>}
-      {liste?.length === 0 && (
-        <div className="kart border-dashed p-10 text-center text-slate-500">
-          {ara ? 'Aramana uyan soru yok.' : 'Henüz hiç soru yok. Bir quiz oluşturup soru ekle.'}
-        </div>
-      )}
+        <section className="min-w-0 space-y-3">
+          <input value={ara} onChange={(e) => setAra(e.target.value)} placeholder="🔎 Soru metni veya quiz adı ara..." className="girdi mt-0" />
 
-      <p className="text-sm font-semibold text-slate-500">{liste && liste.length > 0 && `${liste.length} soru`}</p>
-      <ul className="space-y-3">
-        {liste?.map(({ soru, quizId, quizBaslik }) => {
-          const acik = acikId === soru.id
-          return (
-            <li key={soru.id} className="kart p-4">
-              <button onClick={() => setAcikId(acik ? null : soru.id)} className="flex w-full items-start gap-3 text-left">
-                <span className="mt-0.5 text-violet-500">{acik ? '▾' : '▸'}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-slate-800">{soru.metin}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    <span className="rozet bg-fuchsia-100 text-fuchsia-700">📚 {quizBaslik}</span>
-                    <span className="rozet bg-sky-100 text-sky-700">⏱️ {soru.sureSaniye} sn</span>
-                    <span className="rozet bg-amber-100 text-amber-800">⭐ {soru.puan} puan</span>
+          {mesaj && <p className={mesaj.tur === 'basari' ? 'uyari-basari' : 'uyari-hata'}>{mesaj.metin}</p>}
+
+          {/* Liste basligi + toplu islem cubugu */}
+          <div className="kart sticky top-20 z-10 flex flex-wrap items-center gap-2 px-4 py-3">
+            <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
+              <input
+                type="checkbox"
+                checked={hepsiSecili}
+                ref={(el) => {
+                  if (el) el.indeterminate = gorunenSecili.length > 0 && !hepsiSecili
+                }}
+                onChange={hepsiniSec}
+                disabled={gorunen.length === 0}
+                className="h-5 w-5 accent-violet-600"
+                aria-label="Tümünü seç"
+              />
+              {baslik} <span className="font-semibold text-slate-400">({gorunen.length})</span>
+            </label>
+
+            {gorunenSecili.length > 0 && (
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <span className="rozet bg-fuchsia-100 text-fuchsia-700">{gorunenSecili.length} seçili</span>
+                <select
+                  disabled={mesgul}
+                  value=""
+                  onChange={(e) => {
+                    const v = e.target.value
+                    void topluIslem(() => topluTasi(kullaniciId, idler, v === '-' ? null : v))
+                  }}
+                  className="girdi mt-0 w-auto py-1.5 text-sm"
+                  aria-label="Klasöre taşı"
+                >
+                  <option value="" disabled>
+                    📁 Klasöre taşı...
+                  </option>
+                  {klasorler.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.ad}
+                    </option>
+                  ))}
+                  <option value="-">— Klasörden çıkar</option>
+                </select>
+                <select
+                  disabled={mesgul}
+                  value=""
+                  onChange={(e) => {
+                    const hedef = e.target.value
+                    void topluIslem(() => topluKopyala(kullaniciId, idler, hedef), false)
+                  }}
+                  className="girdi mt-0 w-auto py-1.5 text-sm"
+                  aria-label="Quize kopyala"
+                >
+                  <option value="" disabled>
+                    📋 Quize kopyala...
+                  </option>
+                  {quizler.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.baslik}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  disabled={mesgul}
+                  onClick={() =>
+                    confirm(`${gorunenSecili.length} soru silinsin mi? Quizlerinden de kaldırılır.`) &&
+                    topluIslem(() => topluSil(kullaniciId, idler))
+                  }
+                  className="rounded-xl px-3 py-1.5 text-sm font-bold text-rose-600 hover:bg-rose-50"
+                >
+                  🗑️ Sil
+                </button>
+                <button onClick={() => setSecili(new Set())} className="buton-hayalet px-2 py-1.5 text-sm">
+                  ✕
+                </button>
+              </div>
+            )}
+          </div>
+
+          {liste === null && <p className="text-slate-500">Yükleniyor...</p>}
+          {liste && gorunen.length === 0 && (
+            <div className="kart border-dashed p-10 text-center text-slate-500">
+              {ara
+                ? 'Aramana uyan soru yok.'
+                : klasorSecimi === 'tumu'
+                  ? 'Henüz hiç soru yok. Bir quiz oluşturup soru ekle.'
+                  : 'Bu klasör boş. Soruları seçip "Klasöre taşı" ile buraya getirebilirsin.'}
+            </div>
+          )}
+
+          <ul className="space-y-2">
+            {gorunen.map(({ soru, quizId, quizBaslik }) => {
+              const seciliMi = secili.has(soru.id)
+              const acikMi = acik.has(soru.id)
+              const klasor = klasorAdi(soru.klasorId)
+              return (
+                <li
+                  key={soru.id}
+                  className={`rounded-2xl border-2 bg-white/90 transition ${
+                    seciliMi ? 'border-fuchsia-300 bg-fuchsia-50/60 shadow-md' : 'border-violet-100 hover:border-violet-200'
+                  }`}
+                >
+                  <div className="flex items-start gap-3 p-3">
+                    <input
+                      type="checkbox"
+                      checked={seciliMi}
+                      onChange={() => sec(soru.id)}
+                      className="mt-1 h-5 w-5 shrink-0 accent-fuchsia-600"
+                      aria-label={`Seç: ${soru.metin}`}
+                    />
+                    <button onClick={() => ac(soru.id)} className="min-w-0 flex-1 text-left">
+                      <p className="font-semibold text-slate-800">{soru.metin}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {klasor && <span className={`rozet ${KLASOR_RENKLERI[klasor.renk].rozet}`}>📁 {klasor.ad}</span>}
+                        <span className="rozet bg-slate-100 text-slate-600">📚 {quizBaslik}</span>
+                        <span className="rozet bg-sky-100 text-sky-700">⏱️ {soru.sureSaniye} sn</span>
+                        <span className="rozet bg-amber-100 text-amber-800">⭐ {soru.puan}</span>
+                        <span className="rozet bg-violet-100 text-violet-700">{soru.secenekler.length} seçenek</span>
+                      </div>
+                    </button>
+                    <button onClick={() => ac(soru.id)} className="px-1 text-violet-500" aria-label="Ayrıntı">
+                      {acikMi ? '▾' : '▸'}
+                    </button>
                   </div>
-                </div>
-              </button>
-
-              {acik && (
-                <div className="mt-3 space-y-3 border-t border-violet-100 pt-3">
-                  <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {soru.secenekler.map((s, i) => (
-                      <li
-                        key={s.id}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                          s.dogruMu ? 'border-emerald-500 bg-emerald-50 font-semibold text-emerald-800' : 'border-violet-100'
-                        }`}
-                      >
-                        <span className={`h-2.5 w-2.5 rounded-full ${SECENEK_RENKLERI[i % 4]}`} />
-                        {s.metin}
-                        {s.dogruMu && <span className="ml-auto">✔</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      defaultValue=""
-                      onChange={(e) => {
-                        void kopyala(soru.id, e.target.value)
-                        e.target.value = ''
-                      }}
-                      className="girdi mt-0 w-auto flex-1"
-                      aria-label="Kopyalanacak quiz"
-                    >
-                      <option value="" disabled>
-                        📋 Başka bir quize kopyala...
-                      </option>
-                      {quizler
-                        .filter((q) => q.id !== quizId)
-                        .map((q) => (
-                          <option key={q.id} value={q.id}>
-                            {q.baslik}
-                          </option>
+                  {acikMi && (
+                    <div className="space-y-2 border-t border-violet-100 px-3 pb-3 pt-2 sm:pl-11">
+                      <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {soru.secenekler.map((s, i) => (
+                          <li
+                            key={s.id}
+                            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${
+                              s.dogruMu ? 'border-emerald-500 bg-emerald-50 font-semibold text-emerald-800' : 'border-violet-100 bg-white'
+                            }`}
+                          >
+                            <span className={`h-2.5 w-2.5 rounded-full ${SECENEK_RENKLERI[i % 4]}`} />
+                            {s.metin}
+                            {s.dogruMu && <span className="ml-auto">✔ Doğru</span>}
+                          </li>
                         ))}
-                    </select>
-                    <Link to={`/quizler/${quizId}`} className="buton-hayalet text-sm">
-                      Quize git →
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                      </ul>
+                      <Link to={`/quizler/${quizId}`} className="baglanti text-sm">
+                        Quizde aç / düzenle →
+                      </Link>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      </div>
     </div>
   )
 }

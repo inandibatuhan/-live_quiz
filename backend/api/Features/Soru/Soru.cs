@@ -27,5 +27,8 @@ public class Soru : TemelEntity
 
     public DateTime? SilinmeTarihi { get; set; }
 
+    /// <summary>Soru Deposu klasoru (bos = klasorsuz).</summary>
+    public Guid? KlasorId { get; set; }
+
     public List<Secenek> Secenekler { get; set; } = [];
 }

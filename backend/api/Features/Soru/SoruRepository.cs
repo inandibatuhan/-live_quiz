@@ -64,11 +64,37 @@ public class SoruRepository(AppDbContext db) : ISoruRepository
         return liste.Select(x => new SoruDeposuKaydi(x.Soru, x.QuizId, x.QuizBaslik)).ToList();
     }
 
+    public Task SecenekEkleAsync(Secenek secenek)
+    {
+        // Id onceden uretildigi icin acikca Add edilmezse EF bunu UPDATE etmeye calisir
+        db.Set<Secenek>().Add(secenek);
+        return Task.CompletedTask;
+    }
+
     public Task SecenekSilAsync(Secenek secenek)
     {
         db.Set<Secenek>().Remove(secenek);
         return Task.CompletedTask;
     }
+
+    public Task<List<Soru>> KullanicininSorulariAsync(Guid kullaniciId, IReadOnlyCollection<Guid> soruIdleri)
+    {
+        var sorgu =
+            from s in db.Set<Soru>().Include(s => s.Secenekler)
+            join q in db.Set<Quiz.Quiz>() on s.QuizId equals q.Id
+            where soruIdleri.Contains(s.Id) && q.KullaniciId == kullaniciId
+                  && q.SilinmeTarihi == null && s.SilinmeTarihi == null
+            select s;
+        return sorgu.ToListAsync();
+    }
+
+    public async Task<bool> KlasorGecerliMiAsync(Guid? klasorId, Guid? kullaniciId)
+        => klasorId == null
+           || await db.Set<Klasor.Klasor>().AnyAsync(k => k.Id == klasorId && k.Tur == Klasor.KlasorTuru.Soru
+                                                     && (kullaniciId == null || k.KullaniciId == kullaniciId));
+
+    public Task<Guid?> QuizSahibiAsync(Guid quizId)
+        => db.Set<Quiz.Quiz>().Where(q => q.Id == quizId).Select(q => (Guid?)q.KullaniciId).FirstOrDefaultAsync();
 
     public Task KaydetAsync() => db.SaveChangesAsync();
 }

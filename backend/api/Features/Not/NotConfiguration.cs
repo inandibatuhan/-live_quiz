@@ -19,5 +19,21 @@ public class NotConfiguration : IEntityTypeConfiguration<Not>
             .WithMany()
             .HasForeignKey(n => n.KullaniciId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Klasor silinirse not silinmez, klasorsuz kalir
+        builder.HasOne<Klasor.Klasor>().WithMany().HasForeignKey(n => n.KlasorId).OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasMany(n => n.Maddeler).WithOne().HasForeignKey(m => m.NotId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class NotMaddeConfiguration : IEntityTypeConfiguration<NotMadde>
+{
+    public void Configure(EntityTypeBuilder<NotMadde> builder)
+    {
+        builder.ToTable("NotMadde");
+        builder.HasKey(m => m.Id);
+        builder.Property(m => m.Metin).IsRequired().HasMaxLength(500);
+        builder.HasIndex(m => new { m.NotId, m.Sira });
     }
 }

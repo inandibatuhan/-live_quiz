@@ -18,6 +18,8 @@ export interface SoruItem {
   sureSaniye: number
   puan: number
   secenekler: SecenekItem[]
+  /** Soru Deposu klasoru (bos = klasorsuz) */
+  klasorId: string | null
 }
 
 export interface SecenekEkleIstegi {
@@ -27,6 +29,7 @@ export interface SecenekEkleIstegi {
 
 export interface SoruEkleIstegi {
   metin: string
+  klasorId?: string | null
   sureSaniye: number
   puan: number
   secenekler: SecenekEkleIstegi[]

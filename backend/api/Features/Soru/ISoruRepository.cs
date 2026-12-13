@@ -25,6 +25,18 @@ public interface ISoruRepository
 
     Task SecenekSilAsync(Secenek secenek);
 
+    /// <summary>Var olan soruya yeni secenegi "eklenecek" olarak isaretler.</summary>
+    Task SecenekEkleAsync(Secenek secenek);
+
+    /// <summary>Verilen id'lerden, kullanicinin silinmemis quizlerine ait silinmemis sorular (takip acik).</summary>
+    Task<List<Soru>> KullanicininSorulariAsync(Guid kullaniciId, IReadOnlyCollection<Guid> soruIdleri);
+
+    /// <summary>Klasor bu kullanicinin soru klasoru mu? (null = klasorsuz, gecerli)</summary>
+    Task<bool> KlasorGecerliMiAsync(Guid? klasorId, Guid? kullaniciId);
+
+    /// <summary>Quizin sahibi (quiz yoksa null).</summary>
+    Task<Guid?> QuizSahibiAsync(Guid quizId);
+
     /// <summary>Takip edilen entity'lerdeki degisiklikleri kaydeder.</summary>
     Task KaydetAsync();
 }

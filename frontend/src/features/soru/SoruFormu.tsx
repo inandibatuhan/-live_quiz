@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { KLASOR_RENKLERI, useKlasorler } from '../klasor/klasorApi'
 import { soruEkle, soruGuncelle } from './soruApi'
 import { SECENEK_RENKLERI, type SoruItem } from './tipler'
 
@@ -24,6 +26,9 @@ export default function SoruFormu({ quizId, varsayilanSure, duzenlenecek, onKayd
   const [puan, setPuan] = useState(duzenlenecek?.puan ?? 1000)
   const [secenekler, setSecenekler] = useState<string[]>(ilkSecenekler)
   const [dogruIndeks, setDogruIndeks] = useState<number | null>(ilkDogru >= 0 ? ilkDogru : null)
+  const [klasorId, setKlasorId] = useState<string>(duzenlenecek?.klasorId ?? '')
+  const { klasorler } = useKlasorler('Soru')
+  const seciliKlasor = klasorler.find((k) => k.id === klasorId)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -45,7 +50,7 @@ export default function SoruFormu({ quizId, varsayilanSure, duzenlenecek, onKayd
       .map((s, i) => ({ metin: s.trim(), dogruMu: i === dogruIndeks }))
       .filter((s) => s.metin !== '')
 
-    const istek = { metin, sureSaniye: sure, puan, secenekler: dolular }
+    const istek = { metin, sureSaniye: sure, puan, secenekler: dolular, klasorId: klasorId || null }
     setKaydediliyor(true)
     try {
       if (duzenlenecek) {
@@ -109,6 +114,27 @@ export default function SoruFormu({ quizId, varsayilanSure, duzenlenecek, onKayd
           />
         </label>
       </div>
+
+      <label className="block">
+        <span className="etiket">📁 Soru Deposu klasörü</span>
+        <div className="flex items-center gap-2">
+          {seciliKlasor && <span className={`mt-1 h-4 w-4 shrink-0 rounded-full ${KLASOR_RENKLERI[seciliKlasor.renk].nokta}`} />}
+          <select value={klasorId} onChange={(e) => setKlasorId(e.target.value)} className="girdi">
+            <option value="">Klasörsüz</option>
+            {klasorler.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.ad}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span className="mt-1 block text-xs text-slate-500">
+          Soru kaydedilince Soru Deposu'nda bu klasörde saklanır.{' '}
+          <Link to="/soru-deposu" className="baglanti">
+            Klasörleri yönet
+          </Link>
+        </span>
+      </label>
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-slate-700 mb-1">
