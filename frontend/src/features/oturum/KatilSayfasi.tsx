@@ -38,7 +38,7 @@ export default function KatilSayfasi() {
   return (
     <div className="flex min-h-[calc(100vh-65px)] items-center justify-center p-4">
       <form onSubmit={gonder} className="w-full max-w-sm space-y-4 text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-4xl shadow-lg">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-linear-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-4xl shadow-lg">
           🎮
         </div>
         <h1 className="text-3xl font-black text-slate-800">Quize Katıl</h1>

@@ -177,7 +177,7 @@ export default function SoruFormu({ quizId, varsayilanSure, duzenlenecek, onKayd
             Vazgeç
           </button>
         )}
-        <button type="submit" disabled={kaydediliyor} className="buton-birincil flex-[2] py-3">
+        <button type="submit" disabled={kaydediliyor} className="buton-birincil flex-2 py-3">
           {kaydediliyor ? 'Kaydediliyor...' : duzenlenecek ? 'Değişiklikleri Kaydet' : 'Soruyu Ekle'}
         </button>
       </div>

@@ -8,7 +8,7 @@
 
 @layer base {
   body {
-    @apply bg-gradient-to-br from-violet-50 via-fuchsia-50 to-amber-50 text-slate-800 antialiased;
+    @apply bg-linear-to-br from-violet-50 via-fuchsia-50 to-amber-50 text-slate-800 antialiased;
   }
 }
 
@@ -36,11 +36,11 @@
       active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .buton-birincil {
-    @apply text-white bg-gradient-to-r from-violet-600 to-fuchsia-500 shadow-md shadow-fuchsia-300/50
+    @apply text-white bg-linear-to-r from-violet-600 to-fuchsia-500 shadow-md shadow-fuchsia-300/50
       hover:from-violet-700 hover:to-fuchsia-600 hover:shadow-lg;
   }
   .buton-vurgu {
-    @apply text-amber-950 bg-gradient-to-r from-amber-300 to-orange-400 shadow-md shadow-amber-300/50
+    @apply text-amber-950 bg-linear-to-r from-amber-300 to-orange-400 shadow-md shadow-amber-300/50
       hover:from-amber-400 hover:to-orange-500;
   }
   .buton-hayalet {

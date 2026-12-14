@@ -56,7 +56,7 @@ export default function KlasorPaneli({ tur, klasorler, secili, onSec, onDegisti,
         onClick={() => onSec(anahtar)}
         className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition ${
           secili === anahtar
-            ? 'bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white shadow'
+            ? 'bg-linear-to-r from-violet-600 to-fuchsia-500 text-white shadow'
             : 'text-slate-600 hover:bg-violet-100'
         }`}
       >

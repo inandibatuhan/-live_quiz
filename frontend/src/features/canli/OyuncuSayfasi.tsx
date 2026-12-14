@@ -74,7 +74,7 @@ export default function OyuncuSayfasi() {
     <div className="mx-auto flex min-h-[calc(100vh-65px)] max-w-2xl flex-col gap-4 p-4">
       {/* Ust bilgi */}
       <div className="kart flex items-center gap-3 px-4 py-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-400 font-black text-amber-950">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-amber-300 to-orange-400 font-black text-amber-950">
           {gorunum.takmaAd[0]?.toLocaleUpperCase('tr-TR')}
         </span>
         <div className="min-w-0 flex-1">
@@ -161,7 +161,7 @@ export default function OyuncuSayfasi() {
         <>
           <div
             className={`flex flex-col items-center justify-center rounded-3xl p-8 text-center text-white shadow-xl ${
-              cevabim?.dogruMu ? 'bg-gradient-to-br from-emerald-400 to-teal-500' : 'bg-gradient-to-br from-rose-400 to-pink-500'
+              cevabim?.dogruMu ? 'bg-linear-to-br from-emerald-400 to-teal-500' : 'bg-linear-to-br from-rose-400 to-pink-500'
             }`}
           >
             <p className="text-6xl">{cevabim?.dogruMu ? '🎉' : cevabim ? '😬' : '⌛'}</p>
@@ -182,7 +182,7 @@ export default function OyuncuSayfasi() {
 
       {durum === 'Tamamlandi' && (
         <>
-          <div className="flex flex-col items-center rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 p-8 text-center text-white shadow-xl">
+          <div className="flex flex-col items-center rounded-3xl bg-linear-to-br from-violet-600 via-fuchsia-500 to-amber-400 p-8 text-center text-white shadow-xl">
             <p className="text-6xl">{gorunum.sirasi === 1 ? '🏆' : gorunum.sirasi <= 3 ? '🥳' : '👏'}</p>
             <h2 className="mt-2 text-3xl font-black">Oyun bitti!</h2>
             <p className="mt-1 text-xl font-bold">

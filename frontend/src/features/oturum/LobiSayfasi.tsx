@@ -99,7 +99,7 @@ export default function LobiSayfasi() {
       {hata && <p role="alert" className="uyari-hata">{hata}</p>}
 
       <div className="kart overflow-hidden">
-        <div className="flex flex-col items-center justify-center gap-8 bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400 p-8 text-center text-white md:flex-row">
+        <div className="flex flex-col items-center justify-center gap-8 bg-linear-to-r from-violet-600 via-fuchsia-500 to-amber-400 p-8 text-center text-white md:flex-row">
           <div className="min-w-0">
             <p className="text-sm font-bold uppercase tracking-widest opacity-90">Katılım Kodu</p>
             <p data-testid="katilim-kodu" className="font-mono text-6xl font-black tracking-[0.15em] drop-shadow sm:text-8xl">

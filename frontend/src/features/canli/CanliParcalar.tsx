@@ -37,7 +37,7 @@ export function SiralamaListesi({ siralama, vurgula }: { siralama: SiralamaSatir
           key={s.katilimciId}
           className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 font-bold ${
             s.katilimciId === vurgula
-              ? 'bg-gradient-to-r from-amber-300 to-orange-400 text-amber-950 shadow'
+              ? 'bg-linear-to-r from-amber-300 to-orange-400 text-amber-950 shadow'
               : 'bg-white/90 text-slate-700 border border-violet-100'
           }`}
         >
@@ -68,9 +68,9 @@ export function Podyum({ siralama }: { siralama: SiralamaSatiri[] }) {
   )
   return (
     <div className="flex items-end gap-2">
-      {sutun(ikinci, 'h-24', 'bg-gradient-to-t from-slate-300 to-slate-200')}
-      {sutun(birinci, 'h-36', 'bg-gradient-to-t from-amber-400 to-yellow-300')}
-      {sutun(ucuncu, 'h-16', 'bg-gradient-to-t from-orange-400 to-orange-300')}
+      {sutun(ikinci, 'h-24', 'bg-linear-to-t from-slate-300 to-slate-200')}
+      {sutun(birinci, 'h-36', 'bg-linear-to-t from-amber-400 to-yellow-300')}
+      {sutun(ucuncu, 'h-16', 'bg-linear-to-t from-orange-400 to-orange-300')}
     </div>
   )
 }

@@ -65,7 +65,7 @@ export default function AsistanPaneli() {
       {!acik && (
         <button
           onClick={ac}
-          className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-2xl bg-gradient-to-b from-violet-600 to-fuchsia-500 px-2.5 py-4 text-white shadow-xl transition hover:pr-4"
+          className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-2xl bg-linear-to-b from-violet-600 to-fuchsia-500 px-2.5 py-4 text-white shadow-xl transition hover:pr-4"
           aria-label="Yapay zeka asistanını aç"
         >
           <span className="text-2xl">🤖</span>
@@ -81,7 +81,7 @@ export default function AsistanPaneli() {
         inert={!acik}
         aria-label="Yapay zeka asistanı"
       >
-        <header className="flex items-center gap-3 border-b border-violet-100 bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 py-3 text-white">
+        <header className="flex items-center gap-3 border-b border-violet-100 bg-linear-to-r from-violet-600 to-fuchsia-500 px-4 py-3 text-white">
           <span className="text-2xl">🤖</span>
           <div className="flex-1">
             <h2 className="font-black leading-tight">Yapay Zeka Asistanı</h2>
@@ -174,7 +174,7 @@ function AnahtarFormu({ onKaydedildi, onKontrol }: { onKaydedildi: (d: AsistanDu
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-gradient-to-br from-violet-50 to-fuchsia-50 p-4 text-center">
+      <div className="rounded-2xl bg-linear-to-br from-violet-50 to-fuchsia-50 p-4 text-center">
         <p className="text-3xl">🔑</p>
         <h3 className="mt-1 font-black text-slate-800">Asistanı bağla</h3>
         <p className="mt-1 text-sm text-slate-600">
@@ -392,7 +392,7 @@ function OzetSekmesi({ kullaniciId, acilis, onSoruUret }: { kullaniciId: string;
       {mesaj && <p className={mesaj.tur === 'basari' ? 'uyari-basari' : 'uyari-hata'}>{mesaj.metin}</p>}
 
       {sonuc && (
-        <article className="space-y-3 rounded-2xl border-2 border-fuchsia-200 bg-gradient-to-br from-violet-50 to-fuchsia-50 p-4">
+        <article className="space-y-3 rounded-2xl border-2 border-fuchsia-200 bg-linear-to-br from-violet-50 to-fuchsia-50 p-4">
           <h3 className="font-black text-slate-800">{sonuc.baslik}</h3>
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{sonuc.ozet}</p>
           {sonuc.anahtarNoktalar.length > 0 && (

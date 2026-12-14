@@ -198,7 +198,7 @@ export default function NotlarSayfasi() {
                   role="tab"
                   aria-selected={gorunum === g}
                   onClick={() => gorunumSec(g)}
-                  className={`rounded-lg px-3 py-1.5 ${gorunum === g ? 'bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white' : 'text-slate-500'}`}
+                  className={`rounded-lg px-3 py-1.5 ${gorunum === g ? 'bg-linear-to-r from-violet-600 to-fuchsia-500 text-white' : 'text-slate-500'}`}
                 >
                   {ad}
                 </button>

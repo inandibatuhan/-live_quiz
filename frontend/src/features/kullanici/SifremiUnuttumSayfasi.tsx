@@ -94,7 +94,7 @@ export default function SifremiUnuttumSayfasi() {
             <li key={ad} className="flex flex-1 items-center gap-2">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                  aktif ? 'bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white' : 'bg-violet-100 text-violet-400'
+                  aktif ? 'bg-linear-to-br from-violet-600 to-fuchsia-500 text-white' : 'bg-violet-100 text-violet-400'
                 }`}
               >
                 {i + 1}

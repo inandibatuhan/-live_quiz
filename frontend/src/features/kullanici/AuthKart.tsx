@@ -16,7 +16,7 @@ export default function AuthKart({ emoji, baslik, altBaslik, onSubmit, children,
     <div className="min-h-[calc(100vh-65px)] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
-          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-3xl shadow-lg shadow-fuchsia-300/50">
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-3xl shadow-lg shadow-fuchsia-300/50">
             {emoji}
           </div>
           <h1 className="text-3xl font-black text-slate-800">{baslik}</h1>

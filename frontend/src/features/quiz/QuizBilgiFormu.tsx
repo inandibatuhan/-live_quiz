@@ -61,7 +61,7 @@ export default function QuizBilgiFormu({ quiz, onKaydedildi, onIptal }: Props) {
         <button type="button" onClick={onIptal} className="buton-hayalet flex-1">
           Vazgeç
         </button>
-        <button disabled={kaydediliyor} className="buton-birincil flex-[2]">
+        <button disabled={kaydediliyor} className="buton-birincil flex-2">
           {kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
         </button>
       </div>
