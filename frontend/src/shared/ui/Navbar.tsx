@@ -32,7 +32,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-violet-100 bg-white/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 text-lg shadow-md">
             ⚡
@@ -72,7 +72,7 @@ export default function Navbar() {
               >
                 {basHarfler(kullanici.adSoyad)}
               </span>
-              <span className="hidden text-sm text-slate-600 xl:inline">
+              <span className="hidden max-w-48 truncate text-sm text-slate-600 md:inline">
                 Hoş geldin, <strong className="text-slate-800">{kullanici.adSoyad}</strong>
               </span>
               <button
