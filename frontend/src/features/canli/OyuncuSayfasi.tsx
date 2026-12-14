@@ -15,7 +15,7 @@ export default function OyuncuSayfasi() {
 
   const uygula = useCallback((g: OyuncuGorunumu) => {
     setGorunum(g)
-    setBitis(g.durum === 'Soru' ? Date.now() + g.kalanMs : null)
+    setBitis(g.durum === 'SoruAktif' ? Date.now() + g.kalanMs : null)
   }, [])
 
   const yenile = useCallback(() => {
@@ -68,7 +68,7 @@ export default function OyuncuSayfasi() {
   }
 
   const { durum, soru, cevabim } = gorunum
-  const sureDoldu = durum === 'Soru' && bitis !== null && kalanMs === 0
+  const sureDoldu = durum === 'SoruAktif' && bitis !== null && kalanMs === 0
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-65px)] max-w-2xl flex-col gap-4 p-4">
@@ -95,15 +95,26 @@ export default function OyuncuSayfasi() {
       {durum === 'Lobi' && (
         <div className="kart flex flex-1 flex-col items-center justify-center p-8 text-center">
           <p className="text-6xl">✅</p>
-          <h1 className="mt-3 text-2xl font-black text-slate-800">Oyundasın!</h1>
-          <p className="mt-1 text-slate-600">Adını ekranda görüyor musun? Oyun birazdan başlayacak.</p>
+          <h1 className="mt-3 text-2xl font-black text-slate-800">Hoş geldin {gorunum.takmaAd}!</h1>
+          <p className="mt-1 text-slate-600">Lobiye katıldın, hostun başlatması bekleniyor...</p>
           <p className="mt-6 animate-pulse font-semibold text-fuchsia-600">
-            {gorunum.katilimciSayisi} kişi bekliyor...
+            Lobide {gorunum.katilimciSayisi} kişi var
           </p>
         </div>
       )}
 
-      {durum === 'Soru' && soru && (
+      {durum === 'Iptal' && (
+        <div className="kart flex flex-1 flex-col items-center justify-center p-8 text-center">
+          <p className="text-6xl">🚪</p>
+          <h1 className="mt-3 text-2xl font-black text-slate-800">Lobi kapatıldı</h1>
+          <p className="mt-1 mb-5 text-slate-600">Host oyunu başlatmadan lobiyi kapattı.</p>
+          <Link to="/katil" onClick={ayril} className="buton-vurgu">
+            Başka bir koda katıl
+          </Link>
+        </div>
+      )}
+
+      {durum === 'SoruAktif' && soru && (
         <>
           <div className="kart flex items-center gap-4 p-4">
             <Sayac kalanMs={kalanMs} toplamSaniye={soru.sureSaniye} />
@@ -146,7 +157,7 @@ export default function OyuncuSayfasi() {
         </>
       )}
 
-      {durum === 'Sonuc' && soru && (
+      {durum === 'SoruSonucu' && soru && (
         <>
           <div
             className={`flex flex-col items-center justify-center rounded-3xl p-8 text-center text-white shadow-xl ${
@@ -169,7 +180,7 @@ export default function OyuncuSayfasi() {
         </>
       )}
 
-      {durum === 'Bitti' && (
+      {durum === 'Tamamlandi' && (
         <>
           <div className="flex flex-col items-center rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 p-8 text-center text-white shadow-xl">
             <p className="text-6xl">{gorunum.sirasi === 1 ? '🏆' : gorunum.sirasi <= 3 ? '🥳' : '👏'}</p>

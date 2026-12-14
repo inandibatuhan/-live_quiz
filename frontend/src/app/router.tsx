@@ -12,7 +12,8 @@ import SifremiUnuttumSayfasi from '../features/kullanici/SifremiUnuttumSayfasi'
 import SoruDeposuSayfasi from '../features/soru/SoruDeposuSayfasi'
 import NotlarSayfasi from '../features/not/NotlarSayfasi'
 import CanliSunucuSayfasi from '../features/canli/CanliSunucuSayfasi'
-import KatilSayfasi from '../features/canli/KatilSayfasi'
+import KatilSayfasi from '../features/oturum/KatilSayfasi'
+import LobiSayfasi from '../features/oturum/LobiSayfasi'
 import OyuncuSayfasi from '../features/canli/OyuncuSayfasi'
 
 /**
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
           { path: 'quizler/:quizId', element: <QuizDetaySayfasi /> },
           { path: 'soru-deposu', element: <SoruDeposuSayfasi /> },
           { path: 'notlar', element: <NotlarSayfasi /> },
+          { path: 'oturumlar/:oturumId/lobi', element: <LobiSayfasi /> },
           { path: 'canli/:oturumId', element: <CanliSunucuSayfasi /> },
         ],
       },

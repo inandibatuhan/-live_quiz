@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { oturumuGetir } from '../kullanici/oturum'
 import { PUANLAMA_ETIKETLERI } from '../quiz/tipler'
 import { ilerle, oturumuBitir, sunucuGorunumu } from './canliApi'
 import { useCanliYenile, useGeriSayim } from './canliHooklari'
 import { Podyum, Sayac, SiralamaListesi } from './CanliParcalar'
 import { SECENEK_STILLERI, type SunucuGorunumu } from './tipler'
+
+/** Zamanli ilerlemede sonuc ekraninin ekranda kalma suresi */
+const SONUC_SURESI_MS = 6000
 
 /** Quizi yoneten kisinin ekrani (projeksiyona yansitilacak sekilde buyuk). */
 export default function CanliSunucuSayfasi() {
@@ -18,7 +21,7 @@ export default function CanliSunucuSayfasi() {
 
   const uygula = useCallback((g: SunucuGorunumu) => {
     setGorunum(g)
-    setBitis(g.durum === 'Soru' ? Date.now() + g.kalanMs : null)
+    setBitis(g.durum === 'SoruAktif' ? Date.now() + g.kalanMs : null)
   }, [])
 
   const yenile = useCallback(() => {
@@ -45,14 +48,27 @@ export default function CanliSunucuSayfasi() {
   // Sure dolunca otomatik olarak sonuca gec (ayni soru icin bir kez)
   const otomatikGecilen = useRef<number | null>(null)
   useEffect(() => {
-    if (!gorunum || gorunum.durum !== 'Soru' || bitis === null || kalanMs > 0) return
+    if (!gorunum || gorunum.durum !== 'SoruAktif' || bitis === null || kalanMs > 0) return
     const soruNo = gorunum.soru?.soruNo ?? 0
     if (otomatikGecilen.current === soruNo) return
     otomatikGecilen.current = soruNo
-    ilerle(oturumId, kullaniciId, { durum: 'Soru', soruNo })
+    ilerle(oturumId, kullaniciId, { durum: 'SoruAktif', soruNo })
       .then(uygula)
       .catch(() => {})
   }, [kalanMs, bitis, gorunum, oturumId, kullaniciId, uygula])
+
+  // Zamanli oturumda sonuc gosterildikten sonra siradaki soruya kendiliginden gec
+  const otomatikSoruNo =
+    gorunum?.ilerlemeTuru === 'Zamanli' && gorunum.durum === 'SoruSonucu' ? (gorunum.soru?.soruNo ?? null) : null
+  useEffect(() => {
+    if (otomatikSoruNo === null) return
+    const t = setTimeout(() => {
+      ilerle(oturumId, kullaniciId, { durum: 'SoruSonucu', soruNo: otomatikSoruNo })
+        .then(uygula)
+        .catch(() => {})
+    }, SONUC_SURESI_MS)
+    return () => clearTimeout(t)
+  }, [otomatikSoruNo, oturumId, kullaniciId, uygula])
 
   if (!gorunum) {
     return (
@@ -62,8 +78,11 @@ export default function CanliSunucuSayfasi() {
     )
   }
 
+  // Oyun henuz baslamadiysa lobi ekranina don
+  if (gorunum.durum === 'Lobi') return <Navigate to={`/oturumlar/${oturumId}/lobi`} replace />
+
   const { durum, soru } = gorunum
-  const katilimUrl = `${window.location.origin}/katil?kod=${gorunum.kod}`
+  const bitti = durum === 'Tamamlandi' || durum === 'Iptal'
   const sonSoru = soru !== null && soru.soruNo >= gorunum.toplamSoru
   const enCokCevap = Math.max(1, ...(soru?.secenekler.map((s) => s.cevapSayisi) ?? [1]))
 
@@ -78,10 +97,10 @@ export default function CanliSunucuSayfasi() {
         <span className={`rozet ${bagli ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
           {bagli ? '● Bağlı' : '○ Bağlanıyor...'}
         </span>
-        {durum !== 'Lobi' && durum !== 'Bitti' && (
+        {!bitti && (
           <span className="rozet bg-violet-100 text-violet-700">Kod: {gorunum.kod}</span>
         )}
-        {durum !== 'Bitti' && (
+        {!bitti && (
           <button
             onClick={() => confirm('Oyun herkes için bitirilsin mi?') && islem(() => oturumuBitir(oturumId, kullaniciId))}
             className="rounded-xl px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50"
@@ -93,51 +112,20 @@ export default function CanliSunucuSayfasi() {
 
       {hata && <p className="uyari-hata">{hata}</p>}
 
-      {/* LOBI */}
-      {durum === 'Lobi' && (
-        <div className="space-y-5">
-          <div className="kart overflow-hidden text-center">
-            <div className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400 p-8 text-white">
-              <p className="text-lg font-semibold opacity-90">Katılmak için siteye gir → 🎮 Oyuna Katıl</p>
-              <p className="mt-1 break-all text-sm opacity-80">{katilimUrl}</p>
-              <p className="mt-4 text-sm font-bold uppercase tracking-widest opacity-90">Oyun Kodu</p>
-              <p className="font-mono text-7xl font-black tracking-[0.2em] drop-shadow sm:text-8xl">{gorunum.kod}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 p-5">
-              <button onClick={() => navigator.clipboard?.writeText(katilimUrl)} className="buton-hayalet text-sm">
-                📋 Bağlantıyı kopyala
-              </button>
-              <button
-                disabled={mesgul || gorunum.siralama.length === 0}
-                onClick={() => islem(() => ilerle(oturumId, kullaniciId, { durum: 'Lobi', soruNo: 0 }))}
-                className="buton-vurgu px-8 py-3 text-lg"
-              >
-                ▶ Oyunu Başlat ({gorunum.toplamSoru} soru)
-              </button>
-            </div>
-          </div>
-          <div className="kart p-5">
-            <h2 className="mb-3 font-bold text-slate-700">👥 Katılımcılar ({gorunum.siralama.length})</h2>
-            {gorunum.siralama.length === 0 ? (
-              <p className="animate-pulse text-center text-slate-500">Katılımcılar bekleniyor...</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {gorunum.siralama.map((k) => (
-                  <span key={k.katilimciId} className="rounded-full bg-violet-100 px-4 py-2 font-bold text-violet-800">
-                    {k.takmaAd}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+      {durum === 'Iptal' && (
+        <div className="kart p-8 text-center">
+          <p className="mb-4 text-lg font-bold text-slate-700">Bu oturum başlamadan kapatıldı.</p>
+          <Link to="/quizler" className="buton-birincil">
+            ← Quizlerime dön
+          </Link>
         </div>
       )}
 
       {/* SORU / SONUC */}
-      {(durum === 'Soru' || durum === 'Sonuc') && soru && (
+      {(durum === 'SoruAktif' || durum === 'SoruSonucu') && soru && (
         <div className="space-y-4">
           <div className="kart flex items-center gap-5 p-6">
-            {durum === 'Soru' ? (
+            {durum === 'SoruAktif' ? (
               <Sayac kalanMs={kalanMs} toplamSaniye={soru.sureSaniye} />
             ) : (
               <span className="text-5xl">📊</span>
@@ -157,7 +145,7 @@ export default function CanliSunucuSayfasi() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {soru.secenekler.map((s, i) => {
               const stil = SECENEK_STILLERI[i % 4]
-              const soluk = durum === 'Sonuc' && !s.dogruMu
+              const soluk = durum === 'SoruSonucu' && !s.dogruMu
               return (
                 <div
                   key={s.id}
@@ -165,7 +153,7 @@ export default function CanliSunucuSayfasi() {
                     soluk ? 'opacity-40' : ''
                   }`}
                 >
-                  {durum === 'Sonuc' && (
+                  {durum === 'SoruSonucu' && (
                     <div
                       className="absolute inset-y-0 left-0 bg-black/15"
                       style={{ width: `${(s.cevapSayisi / enCokCevap) * 100}%` }}
@@ -174,7 +162,7 @@ export default function CanliSunucuSayfasi() {
                   <div className="relative flex items-center gap-3 text-xl font-bold">
                     <span className="text-2xl">{stil.sekil}</span>
                     <span className="flex-1">{s.metin}</span>
-                    {durum === 'Sonuc' && (
+                    {durum === 'SoruSonucu' && (
                       <span className="text-2xl font-black">
                         {s.dogruMu && '✔ '}
                         {s.cevapSayisi}
@@ -187,10 +175,10 @@ export default function CanliSunucuSayfasi() {
           </div>
 
           <div className="flex justify-end">
-            {durum === 'Soru' ? (
+            {durum === 'SoruAktif' ? (
               <button
                 disabled={mesgul}
-                onClick={() => islem(() => ilerle(oturumId, kullaniciId, { durum: 'Soru', soruNo: soru.soruNo }))}
+                onClick={() => islem(() => ilerle(oturumId, kullaniciId, { durum: 'SoruAktif', soruNo: soru.soruNo }))}
                 className="buton-birincil px-6 py-3"
               >
                 ⏭ Süreyi bitir, cevabı göster
@@ -198,7 +186,7 @@ export default function CanliSunucuSayfasi() {
             ) : (
               <button
                 disabled={mesgul}
-                onClick={() => islem(() => ilerle(oturumId, kullaniciId, { durum: 'Sonuc', soruNo: soru.soruNo }))}
+                onClick={() => islem(() => ilerle(oturumId, kullaniciId, { durum: 'SoruSonucu', soruNo: soru.soruNo }))}
                 className="buton-vurgu px-8 py-3 text-lg"
               >
                 {sonSoru ? '🏁 Sonuçları Göster' : '▶ Sonraki Soru'}
@@ -206,7 +194,7 @@ export default function CanliSunucuSayfasi() {
             )}
           </div>
 
-          {durum === 'Sonuc' && (
+          {durum === 'SoruSonucu' && (
             <div className="kart p-5">
               <h3 className="mb-3 font-bold text-slate-700">🏆 Sıralama</h3>
               <SiralamaListesi siralama={gorunum.siralama.slice(0, 5)} />
@@ -216,7 +204,7 @@ export default function CanliSunucuSayfasi() {
       )}
 
       {/* BITTI */}
-      {durum === 'Bitti' && (
+      {durum === 'Tamamlandi' && (
         <div className="space-y-5">
           <div className="kart p-6 text-center">
             <p className="text-5xl">🎉</p>

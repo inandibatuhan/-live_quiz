@@ -1,13 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using live_quiz.Features.Oturum;
 using live_quiz.Features.Quiz;
 
 namespace live_quiz.Features.Canli.Dtos;
-
-public class OturumBaslatDto
-{
-    public Guid QuizId { get; set; }
-    public Guid KullaniciId { get; set; }
-}
 
 public class SunucuIslemDto
 {
@@ -18,25 +13,11 @@ public class SunucuIslemDto
     public int? BeklenenSoruNo { get; set; }
 }
 
-public class KatilDto
-{
-    [Required(ErrorMessage = "Oyun kodu zorunludur.")]
-    [RegularExpression(@"^\s*\d{6}\s*$", ErrorMessage = "Oyun kodu 6 haneli olmalıdır.")]
-    public string Kod { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Takma ad zorunludur.")]
-    [StringLength(20, MinimumLength = 2, ErrorMessage = "Takma ad 2-20 karakter olmalıdır.")]
-    public string TakmaAd { get; set; } = string.Empty;
-}
-
 public class CevapVerDto
 {
     [Required] public string Anahtar { get; set; } = string.Empty;
     public Guid SecenekId { get; set; }
 }
-
-public record OturumBaslatSonucu(Guid OturumId, string Kod);
-public record KatilSonucu(Guid OturumId, Guid KatilimciId, string Anahtar, string TakmaAd);
 
 /// <summary>Secenek. DogruMu sadece sonuc asamasinda (veya sunucuya) doldurulur.</summary>
 public record CanliSecenekDto(Guid Id, string Metin, int Sira, bool? DogruMu, int CevapSayisi);
@@ -49,7 +30,7 @@ public record SiralamaDto(int Sira, Guid KatilimciId, string TakmaAd, int Puan);
 /// <summary>Sunucunun (quizi yoneten kisinin) ekrani.</summary>
 public record SunucuGorunumu(
     Guid OturumId, string Kod, string QuizBaslik, OturumDurumu Durum, PuanlamaTuru PuanlamaTuru,
-    int ToplamSoru, CanliSoruDto? Soru, int KalanMs, int CevapVerenSayisi,
+    IlerlemeTuru IlerlemeTuru, int ToplamSoru, CanliSoruDto? Soru, int KalanMs, int CevapVerenSayisi,
     List<SiralamaDto> Siralama);
 
 public record OyuncuCevabi(Guid SecenekId, bool DogruMu, int Puan);

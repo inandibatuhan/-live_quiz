@@ -1,6 +1,5 @@
+import type { IlerlemeTuru, KatilimSonucu, OturumDurumu } from '../oturum/tipler'
 import type { PuanlamaTuru } from '../quiz/tipler'
-
-export type OturumDurumu = 'Lobi' | 'Soru' | 'Sonuc' | 'Bitti'
 
 export interface CanliSecenek {
   id: string
@@ -34,6 +33,7 @@ export interface SunucuGorunumu {
   quizBaslik: string
   durum: OturumDurumu
   puanlamaTuru: PuanlamaTuru
+  ilerlemeTuru: IlerlemeTuru
   toplamSoru: number
   soru: CanliSoru | null
   kalanMs: number
@@ -56,12 +56,8 @@ export interface OyuncuGorunumu {
   siralama: SiralamaSatiri[]
 }
 
-export interface KatilimciBilgisi {
-  oturumId: string
-  katilimciId: string
-  anahtar: string
-  takmaAd: string
-}
+/** Katilinca donen bilgi; tarayicida saklanir ki sayfa yenilenince oyuna devam edilebilsin. */
+export type KatilimciBilgisi = KatilimSonucu
 
 /** Kahoot tarzi renk + sekil: renk korlugu olanlar da secenekleri ayirt edebilsin */
 export const SECENEK_STILLERI = [

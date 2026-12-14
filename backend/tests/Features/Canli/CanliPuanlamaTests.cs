@@ -1,5 +1,7 @@
 using live_quiz.Features.Canli;
+using live_quiz.Features.Oturum;
 using live_quiz.Features.Quiz;
+using OturumEntity = live_quiz.Features.Oturum.Oturum;
 
 namespace live_quiz.Tests.Features.Canli;
 
@@ -29,10 +31,10 @@ public class CanliPuanlamaTests
         var t = DateTime.UtcNow;
         var liste = CanliServis.Siralama(
         [
-            new Katilimci { TakmaAd = "Ali", ToplamPuan = 500, OlusturulmaTarihi = t },
-            new Katilimci { TakmaAd = "Ayse", ToplamPuan = 900, OlusturulmaTarihi = t },
-            new Katilimci { TakmaAd = "Can", ToplamPuan = 500, OlusturulmaTarihi = t.AddSeconds(1) },
-            new Katilimci { TakmaAd = "Deniz", ToplamPuan = 100, OlusturulmaTarihi = t }
+            new OturumKatilimcisi { TakmaAd = "Ali", ToplamPuan = 500, OlusturulmaTarihi = t },
+            new OturumKatilimcisi { TakmaAd = "Ayse", ToplamPuan = 900, OlusturulmaTarihi = t },
+            new OturumKatilimcisi { TakmaAd = "Can", ToplamPuan = 500, OlusturulmaTarihi = t.AddSeconds(1) },
+            new OturumKatilimcisi { TakmaAd = "Deniz", ToplamPuan = 100, OlusturulmaTarihi = t }
         ]);
 
         Assert.Equal(["Ayse", "Ali", "Can", "Deniz"], liste.Select(s => s.TakmaAd));
@@ -43,10 +45,10 @@ public class CanliPuanlamaTests
     public void KalanMs_SoruDisindaSifir_SoruIcindeGeriSayar()
     {
         var simdi = DateTime.UtcNow;
-        var oturum = new CanliOturum { Durum = OturumDurumu.Soru, SoruBaslangic = simdi.AddSeconds(-5) };
+        var oturum = new OturumEntity { Durum = OturumDurumu.SoruAktif, SoruBaslangic = simdi.AddSeconds(-5) };
         Assert.InRange(CanliServis.KalanMs(oturum, 20, simdi), 14_900, 15_000);
 
-        oturum.Durum = OturumDurumu.Sonuc;
+        oturum.Durum = OturumDurumu.SoruSonucu;
         Assert.Equal(0, CanliServis.KalanMs(oturum, 20, simdi));
     }
 }

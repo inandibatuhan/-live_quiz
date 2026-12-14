@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useVeriDegistiginde } from '../asistan/asistanApi'
-import { canliBaslat } from '../canli/canliApi'
-import { oturumuGetir } from '../kullanici/oturum'
+import OturumBaslatPenceresi from '../oturum/OturumBaslatPenceresi'
 import DepodanEklePaneli from '../soru/DepodanEklePaneli'
 import SoruFormu from '../soru/SoruFormu'
 import { soruSil } from '../soru/soruApi'
@@ -13,7 +12,7 @@ import { PUANLAMA_ETIKETLERI, type QuizDetay } from './tipler'
 
 /**
  * Quiz detay: sorular sirali listelenir (dogru cevap ve puan gorunur), her soru
- * duzenlenip silinebilir; depodan soru eklenebilir; quiz canli baslatilabilir.
+ * duzenlenip silinebilir; depodan soru eklenebilir; quizden oturum baslatilabilir.
  */
 export default function QuizDetaySayfasi() {
   const { quizId = '' } = useParams()
@@ -26,7 +25,7 @@ export default function QuizDetaySayfasi() {
   const [duzenlenenSoruId, setDuzenlenenSoruId] = useState<string | null>(null)
   const [bilgiDuzenleniyor, setBilgiDuzenleniyor] = useState(false)
   const [depoAcik, setDepoAcik] = useState(false)
-  const [baslatiliyor, setBaslatiliyor] = useState(false)
+  const [baslatAcik, setBaslatAcik] = useState(false)
 
   const yenile = () => setYenilemeSayaci((n) => n + 1)
   useVeriDegistiginde(yenile)
@@ -62,20 +61,6 @@ export default function QuizDetaySayfasi() {
       navigate('/quizler', { replace: true })
     } catch (err) {
       setIslemHatasi(err instanceof Error ? err.message : 'Quiz silinemedi.')
-    }
-  }
-
-  async function canliyiBaslat() {
-    const kullanici = oturumuGetir()
-    if (!kullanici || !quiz) return
-    setBaslatiliyor(true)
-    setIslemHatasi(null)
-    try {
-      const { oturumId } = await canliBaslat(quiz.id, kullanici.kullaniciId)
-      navigate(`/canli/${oturumId}`)
-    } catch (err) {
-      setIslemHatasi(err instanceof Error ? err.message : 'Canlı oturum başlatılamadı.')
-      setBaslatiliyor(false)
     }
   }
 
@@ -126,14 +111,22 @@ export default function QuizDetaySayfasi() {
             </div>
           </div>
           <button
-            onClick={canliyiBaslat}
-            disabled={baslatiliyor || quiz.sorular.length === 0}
+            onClick={() => setBaslatAcik(true)}
+            disabled={quiz.sorular.length === 0}
             title={quiz.sorular.length === 0 ? 'Önce en az bir soru ekle' : 'Katılımcılar kodla katılır'}
             className="buton-vurgu px-6 py-3 text-lg"
           >
-            {baslatiliyor ? 'Başlatılıyor...' : '🔴 Canlı Başlat'}
+            ▶ Oturum Başlat
           </button>
         </div>
+      )}
+
+      {baslatAcik && (
+        <OturumBaslatPenceresi
+          quizId={quiz.id}
+          varsayilanPuanlama={quiz.varsayilanPuanlamaTuru}
+          onKapat={() => setBaslatAcik(false)}
+        />
       )}
 
       {islemHatasi && <div role="alert" className="uyari-hata">{islemHatasi}</div>}

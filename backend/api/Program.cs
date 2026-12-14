@@ -6,6 +6,7 @@ using live_quiz.Features.Canli;
 using live_quiz.Features.Kullanici;
 using live_quiz.Features.Not;
 using live_quiz.Features.OrnekTablo;
+using live_quiz.Features.Oturum;
 using live_quiz.Features.Quiz;
 using live_quiz.Features.Soru;
 using System.Text.Json.Serialization;
@@ -41,6 +42,7 @@ builder.Services.AddOrnekTabloFeature();
 builder.Services.AddQuizFeature();
 builder.Services.AddSoruFeature();
 builder.Services.AddNotFeature();
+builder.Services.AddOturumFeature();
 builder.Services.AddCanliFeature();
 builder.Services.AddKlasorFeature();
 // Yapay zeka asistani (Claude). Anahtar: appsettings.Local.json "Asistan:ApiKey" veya ANTHROPIC_API_KEY

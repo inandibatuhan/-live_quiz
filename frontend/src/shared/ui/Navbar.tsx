@@ -6,7 +6,7 @@ const UYE_LINKLERI = [
   { ikon: '📚', baslik: 'Quizlerim', yol: '/quizler' },
   { ikon: '📦', baslik: 'Soru Deposu', yol: '/soru-deposu' },
   { ikon: '📝', baslik: 'Notlarım', yol: '/notlar' },
-  { ikon: '🎮', baslik: 'Oyuna Katıl', yol: '/katil' },
+  { ikon: '🎮', baslik: 'Quize Katıl', yol: '/katil' },
 ]
 
 function basHarfler(adSoyad: string) {
@@ -86,7 +86,7 @@ export default function Navbar() {
         ) : (
           <nav className="flex items-center gap-2">
             <NavLink to="/katil" className="buton-hayalet px-3 py-2 text-sm">
-              🎮 <span className="hidden sm:inline">Oyuna Katıl</span>
+              🎮 <span className="hidden sm:inline">Quize Katıl</span>
             </NavLink>
             <NavLink to="/giris" className="buton-hayalet px-4 py-2 text-sm">
               Giriş Yap

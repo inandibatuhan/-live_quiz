@@ -1,13 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { oyunaKatil } from './canliApi'
-import { katilimciyiKaydet } from './tipler'
+import { katilimciyiKaydet } from '../canli/tipler'
+import { oturumuGetir } from '../kullanici/oturum'
+import { oturumaKatil } from './oturumApi'
 
-/** Herkese acik: 6 haneli kod + takma ad ile canli oyuna katilim (uyelik gerekmez). */
+/** Kod kutusu: sadece harf ve rakam, hep buyuk harf (Turkce klavyede i -> I) */
+const kodDuzelt = (metin: string) =>
+  metin
+    .toUpperCase()
+    .replace(/İ/g, 'I')
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6)
+
+/** Herkese acik: kod + takma ad ile lobiye katilim (uyelik gerekmez). QR kod /katil?kod=... adresini acar. */
 export default function KatilSayfasi() {
   const navigate = useNavigate()
   const [parametreler] = useSearchParams()
-  const [kod, setKod] = useState((parametreler.get('kod') ?? '').replace(/\D/g, '').slice(0, 6))
+  const [kod, setKod] = useState(() => kodDuzelt(parametreler.get('kod') ?? ''))
   const [takmaAd, setTakmaAd] = useState('')
   const [hata, setHata] = useState<string | null>(null)
   const [yukleniyor, setYukleniyor] = useState(false)
@@ -17,10 +26,11 @@ export default function KatilSayfasi() {
     setYukleniyor(true)
     setHata(null)
     try {
-      katilimciyiKaydet(await oyunaKatil(kod, takmaAd))
+      const kullaniciId = oturumuGetir()?.kullaniciId ?? null
+      katilimciyiKaydet(await oturumaKatil({ katilimKodu: kod, takmaAd, kullaniciId }))
       navigate('/oyna', { replace: true })
     } catch (err) {
-      setHata(err instanceof Error ? err.message : 'Oyuna katılınamadı.')
+      setHata(err instanceof Error ? err.message : 'Oturuma katılınamadı.')
       setYukleniyor(false)
     }
   }
@@ -31,25 +41,25 @@ export default function KatilSayfasi() {
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-4xl shadow-lg">
           🎮
         </div>
-        <h1 className="text-3xl font-black text-slate-800">Oyuna Katıl</h1>
+        <h1 className="text-3xl font-black text-slate-800">Quize Katıl</h1>
         <div className="kart space-y-3 p-6">
           <input
-            inputMode="numeric"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
             autoFocus={!kod}
             required
-            pattern="\d{6}"
-            maxLength={6}
+            minLength={6}
             value={kod}
-            onChange={(e) => setKod(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="Oyun kodu"
-            aria-label="Oyun kodu"
-            className="girdi mt-0 text-center font-mono text-3xl font-black tracking-[0.3em]"
+            onChange={(e) => setKod(kodDuzelt(e.target.value))}
+            placeholder="Katılım kodu"
+            aria-label="Katılım kodu"
+            className="girdi mt-0 text-center font-mono text-3xl font-black tracking-[0.3em] placeholder:font-sans placeholder:text-xl placeholder:font-bold placeholder:tracking-normal"
           />
           <input
             required
             autoFocus={!!kod}
-            minLength={2}
-            maxLength={20}
+            maxLength={50}
             value={takmaAd}
             onChange={(e) => setTakmaAd(e.target.value)}
             placeholder="Takma adın"

@@ -1,12 +1,10 @@
 import { apiIstegi } from '../../shared/api/istemci'
-import type { KatilimciBilgisi, OturumDurumu, OyuncuGorunumu, SunucuGorunumu } from './tipler'
+import type { OturumDurumu } from '../oturum/tipler'
+import type { KatilimciBilgisi, OyuncuGorunumu, SunucuGorunumu } from './tipler'
 
 const B = '/api/canli'
 const post = <T,>(yol: string, govde: unknown) =>
   apiIstegi<T>(`${B}${yol}`, { method: 'POST', body: JSON.stringify(govde) })
-
-export const canliBaslat = (quizId: string, kullaniciId: string) =>
-  post<{ oturumId: string; kod: string }>('/oturumlar', { quizId, kullaniciId })
 
 export const sunucuGorunumu = (oturumId: string, kullaniciId: string) =>
   apiIstegi<SunucuGorunumu>(`${B}/oturumlar/${oturumId}?kullaniciId=${kullaniciId}`)
@@ -21,8 +19,6 @@ export const ilerle = (oturumId: string, kullaniciId: string, beklenen?: { durum
 
 export const oturumuBitir = (oturumId: string, kullaniciId: string) =>
   post<SunucuGorunumu>(`/oturumlar/${oturumId}/bitir`, { kullaniciId })
-
-export const oyunaKatil = (kod: string, takmaAd: string) => post<KatilimciBilgisi>('/katil', { kod, takmaAd })
 
 export const oyuncuGorunumu = (k: KatilimciBilgisi) =>
   apiIstegi<OyuncuGorunumu>(`${B}/oyuncu/${k.katilimciId}?anahtar=${encodeURIComponent(k.anahtar)}`)
