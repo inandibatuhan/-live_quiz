@@ -107,7 +107,6 @@ export default function SoruFormu({ quizId, varsayilanSure, duzenlenecek, onKayd
             required
             min={1}
             max={10000}
-            step={50}
             value={puan}
             onChange={(e) => setPuan(Number(e.target.value))}
             className="girdi"
