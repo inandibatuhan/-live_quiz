@@ -1,9 +1,8 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ilerle, oturumuBitir } from '../canli/canliApi'
 import { useCanliYenile } from '../canli/canliHooklari'
-import { oturumuGetir } from '../kullanici/oturum'
+import { oturumuBaslat, oyunuBitir } from '../oyun/oyunApi'
 import { PUANLAMA_ETIKETLERI } from '../quiz/tipler'
 import { oturumDetayGetir } from './oturumApi'
 import { ILERLEME_ETIKETLERI, type OturumDetay } from './tipler'
@@ -12,7 +11,6 @@ import { ILERLEME_ETIKETLERI, type OturumDetay } from './tipler'
 export default function LobiSayfasi() {
   const { oturumId = '' } = useParams()
   const navigate = useNavigate()
-  const kullaniciId = oturumuGetir()?.kullaniciId ?? ''
   const [oturum, setOturum] = useState<OturumDetay | null>(null)
   const [hata, setHata] = useState<string | null>(null)
   const [mesgul, setMesgul] = useState(false)
@@ -69,8 +67,10 @@ export default function LobiSayfasi() {
     )
   }
 
-  // Oyun basladiysa (veya bittiyse) oyun ekranina gec
-  if (oturum.durum !== 'Lobi') return <Navigate to={`/canli/${oturum.id}`} replace />
+  // Oyun basladiysa oyun ekranina, bittiyse sonuc ekranina, kapatildiysa quize don
+  if (oturum.durum === 'Tamamlandi') return <Navigate to={`/oturumlar/${oturum.id}/sonuc`} replace />
+  if (oturum.durum === 'Iptal') return <Navigate to={`/quizler/${oturum.quizId}`} replace />
+  if (oturum.durum !== 'Lobi') return <Navigate to={`/oturumlar/${oturum.id}/oyun`} replace />
 
   const katilimLinki = `${window.location.origin}/katil?kod=${oturum.katilimKodu}`
   const { katilimcilar } = oturum
@@ -88,7 +88,7 @@ export default function LobiSayfasi() {
           disabled={mesgul}
           onClick={() =>
             confirm('Lobi kapatılsın mı? Katılanlar oyundan çıkar.') &&
-            islem(() => oturumuBitir(oturumId, kullaniciId), `/quizler/${oturum.quizId}`)
+            islem(() => oyunuBitir(oturumId), `/quizler/${oturum.quizId}`)
           }
           className="rounded-xl px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50"
         >
@@ -121,12 +121,10 @@ export default function LobiSayfasi() {
           <button
             disabled={mesgul || katilimcilar.length === 0}
             title={katilimcilar.length === 0 ? 'Önce en az bir kişi katılmalı' : undefined}
-            onClick={() =>
-              islem(() => ilerle(oturumId, kullaniciId, { durum: 'Lobi', soruNo: 0 }), `/canli/${oturumId}`)
-            }
+            onClick={() => islem(() => oturumuBaslat(oturumId), `/oturumlar/${oturumId}/oyun`)}
             className="buton-vurgu px-8 py-3 text-lg"
           >
-            ▶ Oyunu Başlat
+            ▶ Quizi Başlat
           </button>
         </div>
       </div>

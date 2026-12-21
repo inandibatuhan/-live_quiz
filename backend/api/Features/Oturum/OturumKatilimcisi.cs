@@ -1,5 +1,5 @@
 using live_quiz.Common;
-using live_quiz.Features.Canli;
+using live_quiz.Features.Oyun;
 
 namespace live_quiz.Features.Oturum;
 
@@ -23,5 +23,5 @@ public class OturumKatilimcisi : TemelEntity
     /// </summary>
     public string Anahtar { get; set; } = string.Empty;
 
-    public List<KatilimciCevap> Cevaplar { get; set; } = [];
+    public List<OturumCevabi> Cevaplar { get; set; } = [];
 }

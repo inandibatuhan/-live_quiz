@@ -1,6 +1,6 @@
 namespace live_quiz.Features.Oturum;
 
-/// <summary>Lobi -> SoruAktif -> SoruSonucu -> SoruAktif ... -> Tamamlandi. Lobideyken kapatilirsa Iptal.</summary>
+/// <summary>Lobi -> SoruAktif -> SoruAktif ... -> Tamamlandi. Lobideyken kapatilirsa Iptal. SoruSonucu semada var, su an kullanilmiyor.</summary>
 public enum OturumDurumu
 {
     Lobi,

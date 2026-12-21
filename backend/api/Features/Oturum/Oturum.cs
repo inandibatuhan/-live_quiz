@@ -1,4 +1,5 @@
 using live_quiz.Common;
+using live_quiz.Features.Oyun;
 using live_quiz.Features.Quiz;
 
 namespace live_quiz.Features.Oturum;
@@ -25,9 +26,8 @@ public class Oturum : TemelEntity
     public DateTime? BitisTarihi { get; set; }
     public DateTime? SilinmeTarihi { get; set; }
 
-    // Semada yok: canli oyun (Features/Canli) aktif soruyu ve geri sayimi bunlarla takip eder
-    public Guid? AktifSoruId { get; set; }
-    public DateTime? SoruBaslangic { get; set; }
-
     public List<OturumKatilimcisi> Katilimcilar { get; set; } = [];
+
+    /// <summary>Oyunda sorulan sorular (4. hafta). Her yeni soruya gecildiginde bir kayit eklenir.</summary>
+    public List<OturumSorusu> OturumSorulari { get; set; } = [];
 }

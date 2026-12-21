@@ -1,8 +1,16 @@
 /**
  * Backend ile konusan ortak fetch sarmalayicisi.
- * API adresi .env dosyasindaki VITE_API_URL ile degistirilebilir.
+ *
+ * API adresi: .env'deki VITE_API_URL (localhost disinda bir adres yazildiysa) kullanilir.
+ * Yoksa sitenin acildigi bilgisayarin 5249 portu kullanilir. Boylece site
+ * http://192.168.1.42:5173 adresinden acilinca (telefon, ayni Wi-Fi) backend de
+ * http://192.168.1.42:5249 olur; .env'yi her ag icin degistirmek gerekmez.
  */
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5249'
+const ortamAdresi: string | undefined = import.meta.env.VITE_API_URL
+export const API_URL =
+  ortamAdresi && !ortamAdresi.includes('localhost')
+    ? ortamAdresi
+    : `${window.location.protocol}//${window.location.hostname}:5249`
 
 export class ApiHatasi extends Error {
   durum: number

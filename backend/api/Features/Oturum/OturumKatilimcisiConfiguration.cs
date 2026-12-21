@@ -23,9 +23,6 @@ public class OturumKatilimcisiConfiguration : IEntityTypeConfiguration<OturumKat
             .HasForeignKey(k => k.KullaniciId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasMany(k => k.Cevaplar)
-            .WithOne()
-            .HasForeignKey(c => c.KatilimciId)
-            .OnDelete(DeleteBehavior.Cascade);
+        // Cevaplarla iliski: Features/Oyun/OturumCevabiConfiguration.cs
     }
 }

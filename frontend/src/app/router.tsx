@@ -11,10 +11,11 @@ import QuizDetaySayfasi from '../features/quiz/QuizDetaySayfasi'
 import SifremiUnuttumSayfasi from '../features/kullanici/SifremiUnuttumSayfasi'
 import SoruDeposuSayfasi from '../features/soru/SoruDeposuSayfasi'
 import NotlarSayfasi from '../features/not/NotlarSayfasi'
-import CanliSunucuSayfasi from '../features/canli/CanliSunucuSayfasi'
 import KatilSayfasi from '../features/oturum/KatilSayfasi'
 import LobiSayfasi from '../features/oturum/LobiSayfasi'
-import OyuncuSayfasi from '../features/canli/OyuncuSayfasi'
+import HostOyunSayfasi from '../features/oyun/HostOyunSayfasi'
+import OyuncuOyunSayfasi from '../features/oyun/OyuncuOyunSayfasi'
+import SonucSayfasi from '../features/oyun/SonucSayfasi'
 
 /**
  * Tüm sayfa yönlendirmeleri burada tanımlanır.
@@ -44,7 +45,10 @@ export const router = createBrowserRouter([
       { path: 'ornek-tablo', element: <OrnekTabloSayfasi /> },
       // Canli oyuna katilim herkese acik (uyelik gerekmez)
       { path: 'katil', element: <KatilSayfasi /> },
-      { path: 'oyna', element: <OyuncuSayfasi /> },
+      { path: 'oyun/:oturumId', element: <OyuncuOyunSayfasi /> },
+      { path: 'oturumlar/:oturumId/sonuc', element: <SonucSayfasi /> },
+      // Eski adres
+      { path: 'oyna', element: <Navigate to="/katil" replace /> },
       {
         element: <KorumaliSayfa />,
         children: [
@@ -54,7 +58,7 @@ export const router = createBrowserRouter([
           { path: 'soru-deposu', element: <SoruDeposuSayfasi /> },
           { path: 'notlar', element: <NotlarSayfasi /> },
           { path: 'oturumlar/:oturumId/lobi', element: <LobiSayfasi /> },
-          { path: 'canli/:oturumId', element: <CanliSunucuSayfasi /> },
+          { path: 'oturumlar/:oturumId/oyun', element: <HostOyunSayfasi /> },
         ],
       },
     ],

@@ -97,6 +97,21 @@ dotnet test backend/live_quiz.sln
 
   Alternatif olarak `ANTHROPIC_API_KEY` ortam değişkeni de kullanılabilir. `appsettings.Local.json` git'e eklenmez; anahtarı asla `appsettings.json` dosyasına yazmayın.
 
+### 7. Telefonla Aynı Wi-Fi Üzerinden Katılma
+
+1. Bilgisayar ve telefon aynı Wi-Fi'da olsun. Bilgisayarın adresini öğrenin: `ipconfig` → **IPv4 Address** (örn. `192.168.1.42`).
+2. Backend'i ağa açık başlatın:
+   ```powershell
+   dotnet run --project backend/api --launch-profile ag
+   ```
+   (`--urls "http://0.0.0.0:5249"` ile aynı. Geliştirmede CORS, `192.168.x.x`, `10.x.x.x` ve `172.16-31.x.x` adreslerine kendiliğinden izin verir.)
+3. Siteyi ağa açık başlatın:
+   ```powershell
+   npm --prefix frontend run dev:ag
+   ```
+4. Bilgisayarın tarayıcısında `localhost` yerine **`http://<PC-IP>:5173`** adresini açın. Lobideki QR kod artık `http://<PC-IP>:5173/katil?kod=...` olur; telefonla okutup katılabilirsiniz. Site, backend'e de aynı IP ile bağlanır (`.env` değiştirmeye gerek yok).
+5. Telefon bağlanamazsa: Windows Güvenlik Duvarı'nda `dotnet` ve `node` için **özel ağ** izni verin (ilk çalıştırmada çıkan pencerede "İzin ver"). Bazı okul/kafe ağları cihazların birbirini görmesini engeller; o durumda telefonun hotspot'una bilgisayarı bağlayıp aynı adımları tekrarlayın.
+
 ## Önemli Dokümanlar ve Başlangıç Kılavuzları
 - 📌 **Bireysel Çalışma & GitHub Şablon Rehberi:** -> **[CONTRIBUTING.md](CONTRIBUTING.md)**
 - 📌 **1. Hafta Görevi (Son Teslim: 1 Aralık Salı):** -> **[docs/hafta1-bireysel-login-register.md](docs/hafta1-bireysel-login-register.md)**
